@@ -42,5 +42,12 @@ export const AppDataSource = new DataSource({
     db.pragma("temp_store = MEMORY");
     db.pragma("mmap_size = 268435456");
     db.pragma("wal_autocheckpoint = 1000");
+    // Enforce the FK constraints created by migrations 0-3 (RESTRICT/CASCADE/SET NULL).
+    // NOTE: better-sqlite3 happens to enable foreign_keys by default, but raw SQLite
+    // does not — set it explicitly so onDelete rules never depend on driver defaults.
+    db.pragma("foreign_keys = ON");
+    // Busy handling for multi-process (cluster) access is provided by the
+    // driver-level `timeout: 5000` option above; this pragma makes it explicit.
+    db.pragma("busy_timeout = 5000");
   },
 });

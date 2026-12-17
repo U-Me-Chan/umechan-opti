@@ -17,6 +17,7 @@ export const createDbConnection = async () => {
   }
 
   return {
+    dataSource: AppDataSource,
     settings: dbModelSettings(AppDataSource),
     boards: dbModelBoards(AppDataSource),
     media: dbModelMedia(AppDataSource),

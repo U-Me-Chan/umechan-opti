@@ -192,4 +192,43 @@ describe("repositories", () => {
       assert.equal(await db.settings.get("rep-num2"), 9);
     });
   });
+
+  describe("fk enforcement", () => {
+    it("rejects posts whose board does not exist (RESTRICT)", async () => {
+      await assert.rejects(
+        () => db.posts.upsertMany([makePost(9001, 99999)]),
+        /FOREIGN KEY constraint failed/,
+      );
+    });
+
+    it("nulls reply parent when the thread is deleted (SET NULL)", async () => {
+      await db.boards.insert(makeBoard(90, "fk-board", "FK"));
+      await db.posts.upsertMany([
+        makePost(9100, 90),
+        makePost(9101, 90, { parent_id: 9100 }),
+      ]);
+      await db.dataSource.query("DELETE FROM Post WHERE id = ?", [9100]);
+      const rows = await db.dataSource.query("SELECT parentId FROM Post WHERE id = ?", [9101]);
+      assert.equal(rows[0].parentId, null);
+    });
+
+    it("cascades chat rows when a profile is deleted (CASCADE)", async () => {
+      const profile = await db.chat.identify("fk-cascade-pass");
+      await db.boards.insert(makeBoard(91, "fk-chat", "FK Chat"));
+      await db.posts.upsertMany([makePost(9200, 91)]);
+      await db.chat.createFolder(profile.id, 91, "Folder");
+      await db.chat.markThreadRead(profile.id, 9200, 9200);
+      await db.chat.addOwnPost(profile.id, 9200, 9200);
+
+      await db.dataSource.query("DELETE FROM ChatProfile WHERE id = ?", [profile.id]);
+
+      assert.equal((await db.chat.listFolders(profile.id, 91)).length, 0);
+      assert.equal((await db.chat.listStatesByProfileAndThreads(profile.id, [9200])).length, 0);
+      const own = await db.dataSource.query(
+        "SELECT COUNT(*) AS c FROM ProfileOwnPost WHERE profileId = ?",
+        [profile.id],
+      );
+      assert.equal(Number(own[0].c), 0);
+    });
+  });
 });
