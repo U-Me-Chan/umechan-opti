@@ -2,6 +2,7 @@ import { createApiServer } from "../api";
 import { createSyncService } from "../sync";
 import type { CreateSyncServiceReturn } from "../sync";
 import type { SyncLock } from "../cluster/syncLock";
+import type { FastifyInstance } from "fastify";
 import {
   apiDefaultListenHost,
   apiDefaultListenPort,
@@ -10,7 +11,25 @@ import {
 } from "../utils/config";
 import { logger } from "../utils/logger";
 import { measureTime } from "../utils/measureTime";
-import { sleep } from "../utils/sleep";
+import { sleepUntil } from "../utils/sleep";
+
+/**
+ * Registers SIGTERM/SIGINT handlers that run `onShutdown` once and then exit.
+ * Idempotent: repeated signals are ignored.
+ */
+const registerShutdown = (onShutdown: () => Promise<void> | void) => {
+  let shuttingDown = false;
+  const handle = (signal: string) => {
+    if (shuttingDown) return;
+    shuttingDown = true;
+    logger.info(`Received ${signal}, shutting down...`);
+    Promise.resolve(onShutdown())
+      .catch((err) => logger.error(`Error during shutdown: ${err}`))
+      .finally(() => process.exit(0));
+  };
+  process.on("SIGTERM", () => handle("SIGTERM"));
+  process.on("SIGINT", () => handle("SIGINT"));
+};
 
 export type AppFlags = {
   noFullSync: boolean;
@@ -33,18 +52,23 @@ export const runApi = async (opts?: {
 }) => {
   const syncService =
     opts?.syncService ?? (opts?.apiOnly ? undefined : await createSyncService(pissykakaApi));
-  const { startListen } = await createApiServer(
+  const { fastify, startListen } = await createApiServer(
     opts?.listenPort ?? apiDefaultListenPort,
     opts?.listenHost ?? apiDefaultListenHost,
     { syncService, requestForceSync: opts?.requestForceSync },
   );
   await startListen();
+  // Graceful shutdown (cluster workers): stop accepting requests, then exit.
+  registerShutdown(async () => {
+    await fastify.close();
+  });
 };
 
 export const runSyncLoop = async (
   flags: Pick<AppFlags, "noFullSync">,
   syncService?: CreateSyncServiceReturn,
   withSyncLock?: SyncLock,
+  opts?: { shouldStop?: () => boolean },
 ) => {
   if (flags.noFullSync) {
     logger.info("--no-full-sync flag provided, sync loop idle");
@@ -64,9 +88,12 @@ export const runSyncLoop = async (
     logger.error(`Error in initial full sync: ${e}`);
   }
 
-  while (true) {
+  while (!opts?.shouldStop?.()) {
     logger.info(`Sleeping ${fullSyncIntervalMs}ms before next full sync`);
-    await sleep(fullSyncIntervalMs);
+    await sleepUntil(fullSyncIntervalMs, opts?.shouldStop ?? (() => false));
+    if (opts?.shouldStop?.()) {
+      break;
+    }
     try {
       logger.info("Running periodic full sync...");
       measureTime("full_sync", "start");
@@ -81,16 +108,26 @@ export const runSyncLoop = async (
 export const runMonolith = async (flags: AppFlags) => {
   logger.info("Starting app...");
 
+  let stopped = false;
   const syncService = await createSyncService(pissykakaApi);
+  let fastifyInstance: FastifyInstance | undefined;
 
   if (!flags.noApiServer) {
-    const { startListen } = await createApiServer(
+    const server = await createApiServer(
       apiDefaultListenPort,
       apiDefaultListenHost,
       { syncService },
     );
-    await startListen();
+    fastifyInstance = server.fastify;
+    await server.startListen();
   }
 
-  await runSyncLoop(flags, syncService);
+  // Graceful shutdown: stop the sync loop after the current operation and
+  // drain in-flight HTTP requests before exiting.
+  registerShutdown(async () => {
+    stopped = true;
+    if (fastifyInstance) await fastifyInstance.close();
+  });
+
+  await runSyncLoop(flags, syncService, undefined, { shouldStop: () => stopped });
 };

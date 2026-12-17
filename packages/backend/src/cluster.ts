@@ -39,8 +39,14 @@ if (process.argv.includes("--help")) {
 const workerCount = Number(process.env.CLUSTER_WORKERS) || os.cpus().length;
 const noFullSync = process.argv.includes("--no-full-sync");
 
+const liveWorkers = new Set<number>();
+let shutdownStarted = false;
+let workersDrainedCheck: (() => void) | null = null;
+
 const forkWorker = () => {
-  cluster.fork({ SKIP_MIGRATIONS: "1" });
+  const worker = cluster.fork({ SKIP_MIGRATIONS: "1" });
+  liveWorkers.add(worker.id);
+  return worker;
 };
 
 const runPrimary = async () => {
@@ -58,6 +64,12 @@ const runPrimary = async () => {
   });
 
   cluster.on("exit", (worker, code, signal) => {
+    liveWorkers.delete(worker.id);
+    workersDrainedCheck?.();
+    // During shutdown we deliberately stop workers; never restart them.
+    if (shutdownStarted) {
+      return;
+    }
     const wasListening = listeningWorkers.delete(worker.id);
     if (signal === "SIGTERM") {
       return;
@@ -73,11 +85,21 @@ const runPrimary = async () => {
   });
 
   const shutdown = () => {
+    if (shutdownStarted) return;
+    shutdownStarted = true;
     logger.info("[Cluster] Primary shutting down workers");
+    // Exit as soon as every worker has exited; hard fallback after 10s.
+    const fallback = setTimeout(() => process.exit(0), 10_000);
+    workersDrainedCheck = () => {
+      if (liveWorkers.size === 0) {
+        clearTimeout(fallback);
+        process.exit(0);
+      }
+    };
     for (const id in cluster.workers) {
       cluster.workers[id]?.kill("SIGTERM");
     }
-    setTimeout(() => process.exit(0), 5000).unref();
+    workersDrainedCheck();
   };
   process.on("SIGTERM", shutdown);
   process.on("SIGINT", shutdown);
@@ -89,7 +111,9 @@ const runPrimary = async () => {
     handleForceSyncMessage(worker, msg, syncService, withSyncLock);
   });
 
-  await runSyncLoop({ noFullSync }, syncService, withSyncLock);
+  await runSyncLoop({ noFullSync }, syncService, withSyncLock, {
+    shouldStop: () => shutdownStarted,
+  });
 };
 
 const runWorker = async () => {
