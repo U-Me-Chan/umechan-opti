@@ -7,7 +7,6 @@ import { ChatProfile } from "./entities/ChatProfile";
 import { ProfileThreadState } from "./entities/ProfileThreadState";
 import { ChatFolder } from "./entities/ChatFolder";
 import { ProfileOwnPost } from "./entities/ProfileOwnPost";
-import { SyncChangeLog } from "./entities/SyncChangeLog";
 import path from "path";
 
 const getDatabasePath = (): string => {
@@ -30,7 +29,6 @@ export const AppDataSource = new DataSource({
     ProfileThreadState,
     ChatFolder,
     ProfileOwnPost,
-    SyncChangeLog,
   ],
   migrations: [path.join(__dirname, "migrations", "*.{ts,js}")],
   synchronize: false,

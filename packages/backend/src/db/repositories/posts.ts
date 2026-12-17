@@ -4,9 +4,7 @@ import { DataSource, In } from "typeorm";
 import { Media } from "../entities/Media";
 import { Post } from "../entities/Post";
 import { deleteFilesForMedia } from "../../media/storage";
-import { mediaSyncIdFromNaturalKey } from "../../p2p/ids";
-import { logChanges, type LogChangeInput } from "../../p2p/journal";
-import { p2pNodeId } from "../../p2p/config";
+import { mediaSyncIdFromNaturalKey } from "../../utils/syncIds";
 
 const stickyBlockedFromResponse = (post: ResponsePost) => ({
   isSticky: Boolean(post.is_sticky),
@@ -26,7 +24,7 @@ const chunkArray = <T>(items: T[], chunkSize: number): T[][] => {
   return chunks;
 };
 
-const postRowFromResponse = (post: ResponsePost, originNodeId: string) => ({
+const postRowFromResponse = (post: ResponsePost) => ({
   id: post.id,
   boardId: post.board_id,
   poster: post.poster,
@@ -37,7 +35,6 @@ const postRowFromResponse = (post: ResponsePost, originNodeId: string) => ({
   timestamp: Number(post.timestamp),
   parentId: post.parent_id || null,
   updatedAt: post.updated_at,
-  originNodeId,
   ...stickyBlockedFromResponse(post),
 });
 
@@ -99,7 +96,6 @@ export const dbModelPosts = (dataSource: DataSource) => ({
       timestamp: Number(post.timestamp),
       parentId: post.parent_id || null,
       updatedAt: post.updated_at,
-      originNodeId: p2pNodeId() || null,
       ...stickyBlockedFromResponse(post),
     });
     return postRepository.save(newPost);
@@ -116,7 +112,6 @@ export const dbModelPosts = (dataSource: DataSource) => ({
         subject: post.subject,
         timestamp: Number(post.timestamp),
         updatedAt: post.updated_at,
-        originNodeId: p2pNodeId() || null,
         ...stickyBlockedFromResponse(post),
       },
     );
@@ -149,13 +144,12 @@ export const dbModelPosts = (dataSource: DataSource) => ({
   },
   upsertMany: async (posts: ResponsePost[]) => {
     if (!posts.length) return;
-    const origin = p2pNodeId() || "root";
     for (const chunk of chunkArray(posts, SQL_UPSERT_CHUNK_SIZE)) {
       await dataSource
         .createQueryBuilder()
         .insert()
         .into(Post)
-        .values(chunk.map((post) => postRowFromResponse(post, origin)))
+        .values(chunk.map((post) => postRowFromResponse(post)))
         .orUpdate(
           [
             "boardId",
@@ -169,7 +163,6 @@ export const dbModelPosts = (dataSource: DataSource) => ({
             "updatedAt",
             "isSticky",
             "isBlocked",
-            "originNodeId",
           ],
           ["id"],
         )
@@ -179,7 +172,6 @@ export const dbModelPosts = (dataSource: DataSource) => ({
   syncPostsAndMedia: async (posts: ResponsePost[], mediaItems: SyncedMediaInput[]) => {
     if (!posts.length) return;
 
-    const origin = p2pNodeId() || "root";
     const now = Date.now();
     const mediaByPostId = new Map<number, SyncedMediaInput[]>();
     for (const item of mediaItems) {
@@ -188,16 +180,13 @@ export const dbModelPosts = (dataSource: DataSource) => ({
       mediaByPostId.set(item.postId, bucket);
     }
 
-    const journalInputs: LogChangeInput[] = [];
-    let pointers: Awaited<ReturnType<typeof logChanges>> = [];
-
     await dataSource.transaction(async (manager) => {
       for (const postChunk of chunkArray(posts, SQL_UPSERT_CHUNK_SIZE)) {
         await manager
           .createQueryBuilder()
           .insert()
           .into(Post)
-          .values(postChunk.map((post) => postRowFromResponse(post, origin)))
+          .values(postChunk.map((post) => postRowFromResponse(post)))
           .orUpdate(
             [
               "boardId",
@@ -211,21 +200,10 @@ export const dbModelPosts = (dataSource: DataSource) => ({
               "updatedAt",
               "isSticky",
               "isBlocked",
-              "originNodeId",
             ],
             ["id"],
           )
           .execute();
-
-        for (const post of postChunk) {
-          journalInputs.push({
-            table: "Post",
-            recordKey: String(post.id),
-            op: "upsert",
-            originNodeId: origin,
-            updatedAt: post.updated_at,
-          });
-        }
 
         const postIds = postChunk.map((post) => post.id);
         const existingMedia = await manager.getRepository(Media).find({
@@ -264,7 +242,6 @@ export const dbModelPosts = (dataSource: DataSource) => ({
                 previewSha256: item.previewSha256 ?? null,
                 postId: item.postId,
                 updatedAt,
-                originNodeId: origin,
               },
             );
           } else {
@@ -280,38 +257,17 @@ export const dbModelPosts = (dataSource: DataSource) => ({
                 previewSha256: item.previewSha256 ?? null,
                 postId: item.postId,
                 updatedAt,
-                revision: 0,
-                originNodeId: origin,
               }),
             );
           }
-          journalInputs.push({
-            table: "Media",
-            recordKey: syncId,
-            op: "upsert",
-            originNodeId: origin,
-            updatedAt,
-          });
         }
 
         for (const existing of existingMedia) {
           if (keepSyncIds.has(existing.syncId)) continue;
           await deleteFilesForMedia(existing);
           await manager.getRepository(Media).delete({ id: existing.id });
-          journalInputs.push({
-            table: "Media",
-            recordKey: existing.syncId,
-            op: "delete",
-            originNodeId: origin,
-            updatedAt: now,
-          });
         }
       }
-
-      pointers = await logChanges(dataSource, journalInputs, { manager, notify: false });
     });
-
-    const { getP2pHub } = await import("../../p2p/hub");
-    getP2pHub()?.broadcast(pointers);
   },
 });

@@ -3,8 +3,6 @@ import type { Worker } from "node:cluster";
 import type { CreateSyncServiceReturn } from "../sync";
 import { logger } from "../utils/logger";
 import type { SyncLock } from "./syncLock";
-import type { P2pChangePointer } from "../p2p/types";
-import type { P2pHub } from "../p2p/hub";
 
 const FORCE_SYNC_IPC_TIMEOUT_MS = 120_000;
 
@@ -21,34 +19,12 @@ export type ForceSyncResponse = {
   error?: string;
 };
 
-export type P2pBroadcastMessage = {
-  type: "p2p_broadcast";
-  entries: P2pChangePointer[];
-};
-
-export type P2pOutboxMessage = {
-  type: "p2p_outbox_enqueue";
-  pointers: P2pChangePointer[];
-};
-
 const isForceSyncRequest = (msg: unknown): msg is ForceSyncRequest =>
   typeof msg === "object" &&
   msg !== null &&
   (msg as ForceSyncRequest).type === "force_sync" &&
   typeof (msg as ForceSyncRequest).id === "string" &&
   typeof (msg as ForceSyncRequest).threadId === "number";
-
-const isP2pBroadcast = (msg: unknown): msg is P2pBroadcastMessage =>
-  typeof msg === "object" &&
-  msg !== null &&
-  (msg as P2pBroadcastMessage).type === "p2p_broadcast" &&
-  Array.isArray((msg as P2pBroadcastMessage).entries);
-
-const isP2pOutbox = (msg: unknown): msg is P2pOutboxMessage =>
-  typeof msg === "object" &&
-  msg !== null &&
-  (msg as P2pOutboxMessage).type === "p2p_outbox_enqueue" &&
-  Array.isArray((msg as P2pOutboxMessage).pointers);
 
 export const requestForceSyncFromPrimary = (threadId: number): Promise<void> =>
   new Promise((resolve, reject) => {
@@ -85,20 +61,6 @@ export const requestForceSyncFromPrimary = (threadId: number): Promise<void> =>
     process.send!({ type: "force_sync", id, threadId } satisfies ForceSyncRequest);
   });
 
-export const createWorkerP2pBridge = (): P2pHub => ({
-  addClient: () => undefined,
-  broadcast: (entries) => {
-    if (!entries.length || !process.send) return;
-    process.send({ type: "p2p_broadcast", entries } satisfies P2pBroadcastMessage);
-  },
-  enqueueOutbox: (pointers) => {
-    if (!pointers.length || !process.send) return;
-    process.send({ type: "p2p_outbox_enqueue", pointers } satisfies P2pOutboxMessage);
-  },
-  drainOutbox: () => [],
-  clientCount: () => 0,
-});
-
 export const handleForceSyncMessage = (
   worker: Worker,
   msg: unknown,
@@ -132,15 +94,4 @@ export const handleForceSyncMessage = (
       } satisfies ForceSyncResponse);
     }
   });
-};
-
-export const handleP2pIpcMessage = (msg: unknown, hub: P2pHub | null) => {
-  if (!hub) return;
-  if (isP2pBroadcast(msg)) {
-    hub.broadcast(msg.entries);
-    return;
-  }
-  if (isP2pOutbox(msg)) {
-    hub.enqueueOutbox(msg.pointers);
-  }
 };

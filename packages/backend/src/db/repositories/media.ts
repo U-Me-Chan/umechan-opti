@@ -3,8 +3,7 @@ import { DataSource, In } from "typeorm";
 import { Media } from "../entities/Media";
 import { Post } from "../entities/Post";
 import { deleteFilesForMedia } from "../../media/storage";
-import { mediaSyncIdFromNaturalKey } from "../../p2p/ids";
-import { p2pNodeId } from "../../p2p/config";
+import { mediaSyncIdFromNaturalKey } from "../../utils/syncIds";
 
 const SQL_IN_CHUNK_SIZE = 500;
 
@@ -58,8 +57,6 @@ export const dbModelMedia = (dataSource: DataSource) => ({
       urlPreview: mediaData.preview,
       postId,
       updatedAt: Date.now(),
-      originNodeId: p2pNodeId() || "root",
-      revision: 0,
     });
     return mediaRepository.save(newMedia);
   },
@@ -118,7 +115,6 @@ export const dbModelMedia = (dataSource: DataSource) => ({
       }
     }
     const now = Date.now();
-    const origin = p2pNodeId() || "root";
     for (const item of mediaItems) {
       const syncId = mediaSyncIdFromNaturalKey(item.postId, item.mediaType, item.link);
       const found = existing.find((e) => e.syncId === syncId);
@@ -134,7 +130,6 @@ export const dbModelMedia = (dataSource: DataSource) => ({
             contentSha256: item.contentSha256 ?? null,
             previewSha256: item.previewSha256 ?? null,
             updatedAt: now,
-            originNodeId: origin,
           },
         );
       } else {
@@ -150,8 +145,6 @@ export const dbModelMedia = (dataSource: DataSource) => ({
             previewSha256: item.previewSha256 ?? null,
             postId: item.postId,
             updatedAt: now,
-            revision: 0,
-            originNodeId: origin,
           }),
         );
       }

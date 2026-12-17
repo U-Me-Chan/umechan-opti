@@ -1,42 +1,24 @@
 import type { ResponseBoard } from "../../types/responseBoardsList";
 import { DataSource } from "typeorm";
 import { Board } from "../entities/Board";
-import { logChanges } from "../../p2p/journal";
-import { p2pNodeId } from "../../p2p/config";
-import { getP2pHub } from "../../p2p/hub";
 import { getPrivateBoardIds } from "../../media/boardPrivacy";
 
 export const dbModelBoards = (dataSource: DataSource) => ({
   insert: async (board: ResponseBoard) => {
     const boardRepository = dataSource.getRepository(Board);
     const now = Date.now();
-    const origin = p2pNodeId() || "root";
     const newBoard = boardRepository.create({
       id: board.id,
       tag: board.tag,
       name: board.name,
       isPublic: board.is_public !== false,
       updatedAt: now,
-      originNodeId: origin,
-      revision: 0,
     });
-    const saved = await boardRepository.save(newBoard);
-    const pointers = await logChanges(dataSource, [
-      {
-        table: "Board",
-        recordKey: String(board.id),
-        op: "upsert",
-        originNodeId: origin,
-        updatedAt: now,
-      },
-    ]);
-    getP2pHub()?.broadcast(pointers);
-    return saved;
+    return boardRepository.save(newBoard);
   },
   update: async (board: ResponseBoard) => {
     const boardRepository = dataSource.getRepository(Board);
     const now = Date.now();
-    const origin = p2pNodeId() || "root";
     await boardRepository.update(
       { id: board.id },
       {
@@ -44,19 +26,8 @@ export const dbModelBoards = (dataSource: DataSource) => ({
         name: board.name,
         isPublic: board.is_public !== false,
         updatedAt: now,
-        originNodeId: origin,
       },
     );
-    const pointers = await logChanges(dataSource, [
-      {
-        table: "Board",
-        recordKey: String(board.id),
-        op: "upsert",
-        originNodeId: origin,
-        updatedAt: now,
-      },
-    ]);
-    getP2pHub()?.broadcast(pointers);
     return boardRepository.findOne({ where: { id: board.id } });
   },
   isExist: async (board: ResponseBoard) => {

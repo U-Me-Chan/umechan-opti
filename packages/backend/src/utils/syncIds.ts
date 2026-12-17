@@ -1,6 +1,6 @@
 import { createHash, randomUUID } from "crypto";
 
-/** Deterministic UUID-like id for media natural key (stable across root re-sync). */
+/** Deterministic UUID-like id for media natural key (stable across re-syncs). */
 export const mediaSyncIdFromNaturalKey = (
   postId: number,
   mediaType: string,

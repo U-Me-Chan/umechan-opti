@@ -8,11 +8,7 @@ import { ChatFolder } from "../entities/ChatFolder";
 import { defaultLimit } from "../../utils/config";
 import { ProfileOwnPost } from "../entities/ProfileOwnPost";
 import { Media } from "../entities/Media";
-import { newSyncId } from "../../p2p/ids";
-import { logChanges } from "../../p2p/journal";
-import { p2pNodeId } from "../../p2p/config";
-import { getP2pHub } from "../../p2p/hub";
-import type { P2pReplicatedTable } from "../../p2p/types";
+import { newSyncId } from "../../utils/syncIds";
 
 const hashPassphrase = (passphrase: string) => {
   const salt = process.env.CHAT_PASSPHRASE_SALT ?? "umechan-chat";
@@ -25,40 +21,6 @@ const now = () => Date.now();
 const PISSYKAKA_IMAGE_DB = "image";
 
 type LastReplyPreview = { truncatedText: string; author: string };
-
-const journalUpsert = async (
-  dataSource: DataSource,
-  table: P2pReplicatedTable,
-  syncId: string,
-  updatedAt: number,
-) => {
-  const pointers = await logChanges(dataSource, [
-    {
-      table,
-      recordKey: syncId,
-      op: "upsert",
-      originNodeId: p2pNodeId() || "local",
-      updatedAt,
-    },
-  ]);
-  getP2pHub()?.broadcast(pointers);
-  getP2pHub()?.enqueueOutbox(pointers);
-};
-
-const journalDelete = async (dataSource: DataSource, table: P2pReplicatedTable, syncId: string) => {
-  const updatedAt = now();
-  const pointers = await logChanges(dataSource, [
-    {
-      table,
-      recordKey: syncId,
-      op: "delete",
-      originNodeId: p2pNodeId() || "local",
-      updatedAt,
-    },
-  ]);
-  getP2pHub()?.broadcast(pointers);
-  getP2pHub()?.enqueueOutbox(pointers);
-};
 
 export const dbModelChat = (dataSource: DataSource) => ({
   identify: async (passphrase: string) => {
@@ -74,11 +36,8 @@ export const dbModelChat = (dataSource: DataSource) => ({
           syncId: newSyncId(),
           createdAt: ts,
           updatedAt: ts,
-          originNodeId: p2pNodeId() || "local",
-          revision: 0,
         }),
       );
-      await journalUpsert(dataSource, "ChatProfile", profile.syncId, ts);
     }
     return profile;
   },
@@ -314,11 +273,8 @@ export const dbModelChat = (dataSource: DataSource) => ({
           folderId: null,
           createdAt: ts,
           updatedAt: ts,
-          originNodeId: p2pNodeId() || "local",
-          revision: 0,
         }),
       );
-      await journalUpsert(dataSource, "ProfileThreadState", state.syncId, ts);
     }
     return state;
   },
@@ -336,16 +292,12 @@ export const dbModelChat = (dataSource: DataSource) => ({
         folderId: null,
         createdAt: ts,
         updatedAt: ts,
-        originNodeId: p2pNodeId() || "local",
-        revision: 0,
       });
     }
     state.lastSeenPostId = lastSeenPostId;
     state.lastSeenAt = ts;
     state.updatedAt = ts;
-    state.originNodeId = p2pNodeId() || "local";
     const saved = await repo.save(state);
-    await journalUpsert(dataSource, "ProfileThreadState", saved.syncId, ts);
     return saved;
   },
   markAllReadByBoard: async (profileId: number, boardTag: string) => {
@@ -377,16 +329,12 @@ export const dbModelChat = (dataSource: DataSource) => ({
           folderId: null,
           createdAt: ts,
           updatedAt: ts,
-          originNodeId: p2pNodeId() || "local",
-          revision: 0,
         });
       }
       state.lastSeenPostId = Number(lastReply?.id ?? thread.id);
       state.lastSeenAt = ts;
       state.updatedAt = ts;
-      state.originNodeId = p2pNodeId() || "local";
       const saved = await repo.save(state);
-      await journalUpsert(dataSource, "ProfileThreadState", saved.syncId, ts);
     }
   },
   setHidden: async (profileId: number, threadId: number, hidden: boolean) => {
@@ -405,15 +353,11 @@ export const dbModelChat = (dataSource: DataSource) => ({
         folderId: null,
         createdAt: ts,
         updatedAt: ts,
-        originNodeId: p2pNodeId() || "local",
-        revision: 0,
       });
     }
     state.hidden = hidden;
     state.updatedAt = ts;
-    state.originNodeId = p2pNodeId() || "local";
     const saved = await repo.save(state);
-    await journalUpsert(dataSource, "ProfileThreadState", saved.syncId, ts);
     return saved;
   },
   setAlias: async (profileId: number, threadId: number, alias: string | null) => {
@@ -432,15 +376,11 @@ export const dbModelChat = (dataSource: DataSource) => ({
         folderId: null,
         createdAt: ts,
         updatedAt: ts,
-        originNodeId: p2pNodeId() || "local",
-        revision: 0,
       });
     }
     state.alias = alias && alias.trim().length > 0 ? alias.trim() : null;
     state.updatedAt = ts;
-    state.originNodeId = p2pNodeId() || "local";
     const saved = await repo.save(state);
-    await journalUpsert(dataSource, "ProfileThreadState", saved.syncId, ts);
     return saved;
   },
   listFolders: async (profileId: number, boardId: number) => {
@@ -460,11 +400,8 @@ export const dbModelChat = (dataSource: DataSource) => ({
         name: name.trim(),
         createdAt: ts,
         updatedAt: ts,
-        originNodeId: p2pNodeId() || "local",
-        revision: 0,
       }),
     );
-    await journalUpsert(dataSource, "ChatFolder", folder.syncId, ts);
     return folder;
   },
   renameFolder: async (profileId: number, folderId: number, name: string) => {
@@ -474,9 +411,7 @@ export const dbModelChat = (dataSource: DataSource) => ({
     const ts = now();
     folder.name = name.trim();
     folder.updatedAt = ts;
-    folder.originNodeId = p2pNodeId() || "local";
     const saved = await folderRepo.save(folder);
-    await journalUpsert(dataSource, "ChatFolder", saved.syncId, ts);
     return saved;
   },
   deleteFolder: async (profileId: number, folderId: number) => {
@@ -491,10 +426,8 @@ export const dbModelChat = (dataSource: DataSource) => ({
       .getRepository(ProfileThreadState)
       .update({ profileId, folderId }, { folderId: null, updatedAt: ts });
     for (const state of states) {
-      await journalUpsert(dataSource, "ProfileThreadState", state.syncId, ts);
     }
     await folderRepo.delete({ id: folder.id });
-    await journalDelete(dataSource, "ChatFolder", folder.syncId);
     return true;
   },
   assignThreadFolder: async (profileId: number, threadId: number, folderId: number | null) => {
@@ -513,15 +446,11 @@ export const dbModelChat = (dataSource: DataSource) => ({
         folderId: null,
         createdAt: ts,
         updatedAt: ts,
-        originNodeId: p2pNodeId() || "local",
-        revision: 0,
       });
     }
     state.folderId = folderId;
     state.updatedAt = ts;
-    state.originNodeId = p2pNodeId() || "local";
     const saved = await repo.save(state);
-    await journalUpsert(dataSource, "ProfileThreadState", saved.syncId, ts);
     return saved;
   },
   addOwnPost: async (profileId: number, threadId: number, postId: number) => {
@@ -539,11 +468,8 @@ export const dbModelChat = (dataSource: DataSource) => ({
         syncId: newSyncId(),
         createdAt: ts,
         updatedAt: ts,
-        originNodeId: p2pNodeId() || "local",
-        revision: 0,
       }),
     );
-    await journalUpsert(dataSource, "ProfileOwnPost", saved.syncId, ts);
     return saved;
   },
 });

@@ -23,12 +23,6 @@ export class ChatProfile {
   @Column({ type: "integer" })
   updatedAt!: number;
 
-  @Column({ type: "integer", default: 0 })
-  revision!: number;
-
-  @Column({ type: "text", nullable: true })
-  originNodeId!: string | null;
-
   @OneToMany(() => ProfileThreadState, (item: ProfileThreadState) => item.profile)
   threadStates!: ProfileThreadState[];
 
