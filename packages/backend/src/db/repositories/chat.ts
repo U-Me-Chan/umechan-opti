@@ -11,8 +11,12 @@ import { Media } from "../entities/Media";
 import { newSyncId } from "../../utils/syncIds";
 
 const hashPassphrase = (passphrase: string) => {
-  const salt = process.env.CHAT_PASSPHRASE_SALT ?? "umechan-chat";
-  return scryptSync(passphrase.trim(), salt, 64).toString("hex");
+  const salt = process.env.CHAT_PASSPHRASE_SALT;
+  if (!salt && process.env.NODE_ENV === "production") {
+    // A shared default salt would make hashes identical across deployments.
+    throw new Error("CHAT_PASSPHRASE_SALT must be set when NODE_ENV=production");
+  }
+  return scryptSync(passphrase.trim(), salt ?? "umechan-chat", 64).toString("hex");
 };
 
 const now = () => Date.now();
@@ -419,14 +423,10 @@ export const dbModelChat = (dataSource: DataSource) => ({
     const folder = await folderRepo.findOne({ where: { id: folderId, profileId } });
     if (!folder) return false;
     const ts = now();
-    const states = await dataSource.getRepository(ProfileThreadState).find({
-      where: { profileId, folderId },
-    });
+    // Detach thread states from the folder before deleting it (SET NULL semantics).
     await dataSource
       .getRepository(ProfileThreadState)
       .update({ profileId, folderId }, { folderId: null, updatedAt: ts });
-    for (const state of states) {
-    }
     await folderRepo.delete({ id: folder.id });
     return true;
   },

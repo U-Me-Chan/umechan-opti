@@ -383,4 +383,73 @@ describe("boards api routes", () => {
       assert.equal(res.statusCode, 404);
     });
   });
+
+  describe("input validation", () => {
+    it("rejects negative offset with 400", async () => {
+      const res = await fastify.inject({
+        method: "GET",
+        url: "/api/v2/board/tech/threads?offset=-1",
+      });
+      assert.equal(res.statusCode, 400);
+    });
+
+    it("rejects non-numeric limit with 400", async () => {
+      const res = await fastify.inject({
+        method: "GET",
+        url: "/api/v2/board/tech/threads?limit=abc",
+      });
+      assert.equal(res.statusCode, 400);
+    });
+
+    it("rejects fractional thread_size with 400", async () => {
+      const res = await fastify.inject({
+        method: "GET",
+        url: "/api/v2/feed?thread_size=1.5",
+      });
+      assert.equal(res.statusCode, 400);
+    });
+
+    it("accepts zero offset and valid pagination", async () => {
+      const res = await fastify.inject({
+        method: "GET",
+        url: "/api/v2/board/tech/threads?offset=0&limit=5",
+      });
+      assert.equal(res.statusCode, 200);
+    });
+
+    it("rejects non-numeric postId with 400", async () => {
+      const res = await fastify.inject({ method: "GET", url: "/api/v2/thread/xyz" });
+      assert.equal(res.statusCode, 400);
+    });
+
+    it("rejects zero postId with 400", async () => {
+      const res = await fastify.inject({ method: "GET", url: "/api/v2/post/0" });
+      assert.equal(res.statusCode, 400);
+    });
+
+    it("rejects non-scalar passphrase with 400", async () => {
+      // Fastify's AJV coerces scalars (12345 → "12345") but objects stay invalid.
+      const res = await fastify.inject({
+        method: "POST",
+        url: "/api/v2/chat/identify",
+        payload: { passphrase: { nested: "x" } },
+      });
+      assert.equal(res.statusCode, 400);
+    });
+
+    it("treats malformed cookie encoding as missing profile (401)", async () => {
+      const res = await fastify.inject({
+        method: "GET",
+        url: "/api/v2/chat/board/tech/threads",
+        headers: { cookie: "umechan_chat_profile=%E0%A4%A" },
+      });
+      assert.equal(res.statusCode, 401);
+    });
+
+    it("returns a structured 404 for unknown routes", async () => {
+      const res = await fastify.inject({ method: "GET", url: "/api/v2/definitely-not-a-route" });
+      assert.equal(res.statusCode, 404);
+      assert.deepEqual(res.json(), { ok: false, error: "not found" });
+    });
+  });
 });

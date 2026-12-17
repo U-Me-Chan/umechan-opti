@@ -20,8 +20,24 @@ export const createApiServer = async (
   });
 
   fastify.setErrorHandler((error: unknown, request, reply) => {
-    logger.error(error);
-    reply.status(500).send({ ok: false, error });
+    const err = error as { statusCode?: unknown; message?: unknown };
+    const rawStatus = typeof err?.statusCode === "number" ? err.statusCode : 500;
+    const statusCode = rawStatus >= 400 && rawStatus < 600 ? rawStatus : 500;
+    if (statusCode >= 500) {
+      // Never leak internals to clients; details stay in the log.
+      logger.error(error);
+      reply.status(500).send({ ok: false, error: "internal server error" });
+      return;
+    }
+    // Client errors are expected traffic: log at warn level without a stack.
+    logger.warn(`${statusCode} ${request.method} ${request.url}: ${typeof err?.message === "string" ? err.message : "bad request"}`);
+    reply
+      .status(statusCode)
+      .send({ ok: false, error: typeof err?.message === "string" ? err.message : "bad request" });
+  });
+
+  fastify.setNotFoundHandler((request, reply) => {
+    reply.status(404).send({ ok: false, error: "not found" });
   });
 
   bindBoardsRoutes(fastify, db);
