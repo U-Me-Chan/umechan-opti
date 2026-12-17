@@ -9,6 +9,6 @@
     "test": "pnpm --filter epds run test"
   },
   "devDependencies": {
-    "concurrently": "^9.2.4"
+    "concurrently": "^10.1.0"
   }
 }

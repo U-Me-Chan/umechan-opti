@@ -5,3 +5,10 @@ allowBuilds:
   sharp: true
   sqlite3: true
   unrs-resolver: true
+# eslint-config-next plugins still declare peer eslint ^9; they run fine on 10.
+overrides:
+  "eslint-plugin-import>eslint:peer": "^9 || ^10"
+  "eslint-plugin-jsx-a11y>eslint:peer": "^9 || ^10"
+  "eslint-plugin-react>eslint:peer": "^9 || ^10"
+  # nodemon pulls minimatch 10.x (2 moderate advisories); 11.x is API-compatible for its usage.
+  "nodemon>minimatch": "11.0.13"

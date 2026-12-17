@@ -10,29 +10,29 @@
     "test": "node --test \"src/**/*.test.ts\""
   },
   "dependencies": {
-    "@textlint/ast-node-types": "^15.8.0",
-    "@textlint/markdown-to-ast": "^15.8.0",
+    "@textlint/ast-node-types": "^16.1.4",
+    "@textlint/markdown-to-ast": "^16.1.4",
     "@umechan/shared": "workspace:*",
-    "axios": "^1.19.0",
+    "axios": "^1.22.0",
     "clsx": "^2.1.1",
-    "next": "16.3.3",
-    "react": "^19.2.8",
-    "react-dom": "^19.2.8",
+    "next": "16.5.2",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "react-modal-image": "^2.6.0",
     "react-tiny-popover": "^8.1.6",
-    "typescript": "6.0.2"
+    "typescript": "6.0.3"
   },
   "devDependencies": {
-    "@next/eslint-plugin-next": "^16.3.3",
-    "@types/node": "^26.3.0",
-    "@types/react": "^19.2.18",
-    "@types/react-dom": "^19.2.5",
+    "@next/eslint-plugin-next": "^16.5.2",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
     "@types/react-modal-image": "^2.6.4",
-    "@typescript-eslint/eslint-plugin": "^8.68.0",
-    "@typescript-eslint/parser": "^8.68.0",
-    "eslint": "^9.39.5",
-    "eslint-config-next": "16.2.11",
+    "@typescript-eslint/eslint-plugin": "^8.76.0",
+    "@typescript-eslint/parser": "^8.76.0",
+    "eslint": "^10.17.0",
+    "eslint-config-next": "16.5.2",
     "nodemon": "^3.1.14",
-    "typescript-eslint": "^8.68.0"
+    "typescript-eslint": "^8.76.0"
   }
 }
