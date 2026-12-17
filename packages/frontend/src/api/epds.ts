@@ -1,4 +1,5 @@
 import axios from "axios";
+import { resolveEpdsBaseUrl } from "./epdsBaseUrl";
 import {
   EpdsResponseBoard,
   EpdsResponseBoards,
@@ -14,7 +15,13 @@ import {
 } from "@umechan/shared";
 
 const epdsRequest = axios.create({
-  baseURL: process.env.NEXT_PUBLIC_EPDS_API,
+  // SSR uses the internal network address when configured; the browser always
+  // uses the public one (NEXT_PUBLIC_* is inlined at build time).
+  baseURL: resolveEpdsBaseUrl({
+    isServer: typeof window === "undefined",
+    internalUrl: process.env.EPDS_API_INTERNAL_URL,
+    publicUrl: process.env.NEXT_PUBLIC_EPDS_API,
+  }),
   withCredentials: true,
 });
 

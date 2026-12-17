@@ -106,7 +106,8 @@ cp packages/frontend/.env.example packages/frontend/.env.local
 Ключевые переменные:
 
 - **NEXT_PUBLIC_PISSYKAKA_API** — URL внешнего API pissykaka (например, `https://scheoble.xyz/api`).
-- **NEXT_PUBLIC_EPDS_API** — URL бэкенда `epds` (например, `http://localhost:3001/api` или через прокси).
+- **NEXT_PUBLIC_EPDS_API** — URL бэкенда `epds` (например, `http://localhost:3001/api` или через прокси). Запросы из браузера всегда идут через этот (публичный) адрес.
+- **EPDS_API_INTERNAL_URL** — server-only (без `NEXT_PUBLIC_`): адрес бэкенда во внутренней сети для SSR-запросов фронтенда; в docker compose по умолчанию `http://backend:3000/api`. Если не задан, SSR использует `NEXT_PUBLIC_EPDS_API`.
 - **NEXT_PUBLIC_DEFAULT_LIMIT** — дефолтный лимит постов/тредов.
 - **NEXT_PUBLIC_FRONT_BASEURL** — базовый URL фронтенда (используется пагинатором).
 - **NEXT_PUBLIC_PAGINATOR_MAX_ITEMS** — максимальное число элементов пагинации.

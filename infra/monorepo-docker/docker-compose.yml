@@ -49,6 +49,9 @@ services:
         required: false
     environment:
       METRICS_PASSWORD: ${METRICS_PASSWORD}
+      # SSR fetches the backend over the compose network instead of the public URL.
+      # Runtime server-side variable — NOT a build arg (never inlined into the browser bundle).
+      EPDS_API_INTERNAL_URL: ${EPDS_API_INTERNAL_URL:-http://backend:3000/api}
     ports:
       - "${FRONTEND_PORT:-3040}:3040"
     depends_on:
