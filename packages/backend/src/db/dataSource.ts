@@ -8,13 +8,22 @@ import { ProfileThreadState } from "./entities/ProfileThreadState";
 import { ChatFolder } from "./entities/ChatFolder";
 import { ProfileOwnPost } from "./entities/ProfileOwnPost";
 import path from "path";
+import fs from "node:fs";
+
+// Resolve relative SQLite paths against the package root (packages/backend),
+// not the process CWD, so `file:./dev.db` means the same thing whether the
+// app is started from the monorepo root or from packages/backend.
+const PACKAGE_ROOT = path.resolve(__dirname, "..", "..");
 
 const getDatabasePath = (): string => {
-  const dbUrl = process.env.DATABASE_URL;
-  if (!dbUrl) {
-    return "./data/dev.db";
+  const dbUrl = process.env.DATABASE_URL ?? "file:./dev.db";
+  const raw = dbUrl.replace(/^file:/, "");
+  const dbPath = path.isAbsolute(raw) ? raw : path.resolve(PACKAGE_ROOT, raw);
+  const dir = path.dirname(dbPath);
+  if (!fs.existsSync(dir)) {
+    fs.mkdirSync(dir, { recursive: true });
   }
-  return dbUrl.replace(/^file:/, "");
+  return dbPath;
 };
 
 export const AppDataSource = new DataSource({

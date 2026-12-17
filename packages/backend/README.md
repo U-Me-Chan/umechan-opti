@@ -77,11 +77,14 @@ cp .env.example .env
 - **FULL_SYNC_INTERVAL_SECONDS** — интервал между периодическими full sync (сек).
 - **FETCH_ENTITIES_FROM_API_BASE_LIMIT** — базовый лимит выборки сущностей из API.
 - **FETCH_ENTITIES_MAX_PARALLEL_JOBS** — максимальное количество параллельных запросов.
-- **DATABASE_URL** — строка подключения SQLite (по умолчанию `file:./dev.db`).
+- **DATABASE_URL** — строка подключения SQLite (по умолчанию `file:./dev.db`; относительные пути резолвятся от `packages/backend`, а не от CWD).
 - **DEFAULT_LIMIT**, **DEFAULT_THREAD_SIZE** — дефолтные параметры выборок.
 - **API_DEFAULT_LISTEN_PORT**, **API_DEFAULT_LISTEN_HOST** — порт/хост HTTP API.
 - **MODERATION_SECRET_PASS** — секрет для модераторского функционала.
 - **METRICS_PASSWORD** — пароль для эндпоинта `/metrics`.
+- **CHAT_PASSPHRASE_SALT** — соль для хеширования чат-паролей; обязательна при `NODE_ENV=production` (иначе identify не запустится).
+- **COOKIE_SECURE** — `1` для добавления флага `Secure` к чат-куке (при HTTPS за прокси).
+- **LOG_DEBUG** — `1` для отладочных логов.
 
 ---
 
