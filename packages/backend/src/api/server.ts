@@ -3,6 +3,7 @@ import fastifyCors from "@fastify/cors";
 import { createDbConnection } from "../db/connection";
 import { logger } from "../utils/logger";
 import { bindBoardsRoutes } from "./routes/boards";
+import { bindHealthRoutes } from "./routes/health";
 import { bindMediaRoutes } from "./routes/media";
 import { bindUtilRoutes } from "./routes/util";
 import type { ApiServerSyncOptions } from "./syncOptions";
@@ -48,6 +49,9 @@ export const createApiServer = async (
 
   bindUtilRoutes(fastify, sync);
   logger.info("Util routes binded");
+
+  bindHealthRoutes(fastify, { db });
+  logger.info("Health routes binded");
 
   const startListen = async () => {
     await fastify.ready();
