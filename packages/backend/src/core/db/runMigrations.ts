@@ -12,7 +12,7 @@ export const runMigrations = async (): Promise<void> => {
 
     logger.info("Running database migrations...");
     const migrations = await AppDataSource.runMigrations();
-    
+
     if (migrations.length === 0) {
       logger.info("No pending migrations found.");
     } else {

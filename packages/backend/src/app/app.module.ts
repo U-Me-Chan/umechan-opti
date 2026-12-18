@@ -8,7 +8,7 @@ import { registerHealthModule } from "@/modules/health/health.module";
 import { registerMediaModule } from "@/modules/media/media.module";
 import { registerUtilModule } from "@/modules/util/util.module";
 import type { AppModule, AppModuleOptions } from "./app.types";
-import { Container } from "./container";
+import { Container } from "@/core/di/container";
 import { LifecycleRegistry } from "./lifecycle";
 
 /**

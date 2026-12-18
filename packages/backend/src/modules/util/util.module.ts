@@ -1,6 +1,6 @@
 import type { FastifyInstance } from "fastify";
-import type { Container } from "@/app/container";
-import { Tokens } from "@/app/tokens";
+import type { Container } from "@/core/di/container";
+import { DITokens } from "@/core/di/tokens";
 import type { ApiServerSyncOptions } from "@/app/app.types";
 import { MetricsService } from "./metrics.service";
 import { bindUtilRoutes } from "./util.routes";
@@ -15,6 +15,6 @@ export const registerUtilModule = (
   sync: ApiServerSyncOptions = {},
 ): void => {
   const metrics = new MetricsService();
-  container.provide(Tokens.MetricsService, () => metrics);
+  container.provide(DITokens.MetricsService, () => metrics);
   bindUtilRoutes(fastify, sync, metrics);
 };

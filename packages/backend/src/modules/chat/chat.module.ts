@@ -1,6 +1,6 @@
 import type { FastifyInstance } from "fastify";
-import type { Container } from "@/app/container";
-import { Tokens } from "@/app/tokens";
+import type { Container } from "@/core/di/container";
+import { DITokens } from "@/core/di/tokens";
 import { ChatService } from "./chat.service";
 import { bindChatRoutes } from "./chat.routes";
 import type { BoardsRepository, ChatRepository } from "./chat.types";
@@ -15,13 +15,13 @@ export const registerChatModule = async (
   container: Container,
 ): Promise<void> => {
   container.provide(
-    Tokens.ChatService,
+    DITokens.ChatService,
     async (c) =>
       new ChatService(
-        await c.resolve<ChatRepository>(Tokens.ChatRepo),
-        await c.resolve<BoardsRepository>(Tokens.BoardsRepo),
+        await c.resolve<ChatRepository>(DITokens.ChatRepo),
+        await c.resolve<BoardsRepository>(DITokens.BoardsRepo),
       ),
   );
-  const chat = await container.resolve<ChatService>(Tokens.ChatService);
+  const chat = await container.resolve<ChatService>(DITokens.ChatService);
   bindChatRoutes(fastify, chat);
 };

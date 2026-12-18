@@ -1,6 +1,6 @@
 import type { FastifyInstance } from "fastify";
-import type { Container } from "@/app/container";
-import { Tokens } from "@/app/tokens";
+import type { Container } from "@/core/di/container";
+import { DITokens } from "@/core/di/tokens";
 import { BoardsService } from "./boards.service";
 import { bindBoardsRoutes } from "./boards.routes";
 import type { ApiQueries, ChatRepository } from "./boards.types";
@@ -14,13 +14,13 @@ export const registerBoardsModule = async (
   container: Container,
 ): Promise<void> => {
   container.provide(
-    Tokens.BoardsService,
+    DITokens.BoardsService,
     async (c) =>
       new BoardsService(
-        await c.resolve<ApiQueries>(Tokens.ApiQueriesRepo),
-        await c.resolve<ChatRepository>(Tokens.ChatRepo),
+        await c.resolve<ApiQueries>(DITokens.ApiQueriesRepo),
+        await c.resolve<ChatRepository>(DITokens.ChatRepo),
       ),
   );
-  const boards = await container.resolve<BoardsService>(Tokens.BoardsService);
+  const boards = await container.resolve<BoardsService>(DITokens.BoardsService);
   bindBoardsRoutes(fastify, boards);
 };

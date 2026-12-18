@@ -108,14 +108,14 @@ cp .env.example .env
 - **`main.ts` / `cluster.ts`** — точки входа. В cluster-режиме primary
   выполняет sync-луп и обрабатывает force_sync IPC, workers работают
   только как API (`apiOnly`, sync-модуль исключён).
-- **`app/`** — bootstrap и composition root:
+- **`app/`** — composition root:
   - `app.module.ts` — `buildApp`: DI-контейнер, Fastify (CORS, error
     handler, 404), регистрация модулей, lifecycle (`initAll` / `shutdownAll`);
-  - `container.ts` — ленивый DI-контейнер на строковых токенах;
   - `lifecycle.ts` — хуки `onInit` / `onShutdown` (reverse order);
-  - `tokens.ts` — токены зависимостей;
-  - `roles.ts` — сценарии запуска (monolith / api / sync loop) и graceful shutdown;
-  - `app.types.ts` — типы слоя приложения (AppModule, Provider, AppLifecycle, флаги, sync-опции).
+  - `runners.ts` — сценарии запуска процесса (monolith / api / sync loop)
+    и graceful shutdown;
+  - `app.types.ts` — типы слоя приложения (AppModule, AppLifecycle, флаги,
+    sync-опции).
 - **`modules/<domain>/`** — доменные модули (`health`, `boards`, `chat`,
   `media`, `util`, `sync`). Паттерн: `<domain>.module.ts` — регистрация
   (provide сервисов в контейнер + bind routes), `<domain>.routes.ts` —
@@ -128,6 +128,8 @@ cp .env.example .env
   не матчит относительные импорты).
 - **`core/`** — инфраструктура:
   - `config/`, `logger/`, `validation/`, `utils/`;
+  - `di/` — DI-примитивы: ленивый контейнер на строковых токенах
+    (`DITokens`), типы провайдеров (`di.types.ts`);
   - `db/` — TypeORM: entities, repositories, migrations, `db.module.ts`, `cli.ts`;
   - `media/` — хранение, хеши и приватность медиа;
   - `serialization/` — сериализация постов для API.
@@ -148,8 +150,9 @@ cp .env.example .env
    (`Req*`), query-формы сервисов, результат-типы (`ChatResult`,
    `MediaResolveResult`), контракты (`SyncSource`, `SyncedMediaItem`,
    `DbConnection`). Файлы: `modules/<domain>/<domain>.types.ts`,
-   `core/db/db.types.ts`, `core/media/media.types.ts`, `sources/types.ts`,
-   `app/app.types.ts`, `cluster/cluster.types.ts`, `modules/sync/sync.types.ts`;
+   `core/db/db.types.ts`, `core/di/di.types.ts`, `core/media/media.types.ts`,
+   `sources/types.ts`, `app/app.types.ts`, `cluster/cluster.types.ts`,
+   `modules/sync/sync.types.ts`;
 3. **`sources/contracts/`** — wire-форматы внешнего API.
 
 Файлы с логикой (`*.routes.ts`, `*.service.ts`) типы **не объявляют и не

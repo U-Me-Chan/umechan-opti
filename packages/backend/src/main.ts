@@ -1,5 +1,5 @@
 import "reflect-metadata";
-import { parseAppFlags, runMonolith } from "./app/roles";
+import { parseAppFlags, runMonolith } from "./app/runners";
 
 if (!process.env.DATABASE_URL) {
   console.error("DATABASE_URL environment variable is required!");

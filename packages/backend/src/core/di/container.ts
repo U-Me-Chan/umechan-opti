@@ -6,7 +6,7 @@
  * initialization). Concurrent resolves of the same token share one
  * instantiation; a failed instantiation is not cached and can be retried.
  */
-import type { Provider } from "./app.types";
+import type { Provider } from "./di.types";
 
 export class Container {
   private readonly factories = new Map<string, Provider<unknown>>();

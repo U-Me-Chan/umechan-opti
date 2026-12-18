@@ -2,7 +2,7 @@
  * DI tokens. Plain strings instead of classes: this stack has no decorators,
  * and string tokens keep providers serializable and easy to grep.
  */
-export const Tokens = {
+export const DITokens = {
   /** TypeORM DataSource (core/db). */
   DataSource: "DataSource",
   /** Assembled repository bundle (core/db). */

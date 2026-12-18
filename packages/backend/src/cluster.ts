@@ -1,7 +1,7 @@
 import "reflect-metadata";
 import cluster from "node:cluster";
 import os from "node:os";
-import { runApi, runSyncLoop } from "./app/roles";
+import { runApi, runSyncLoop } from "./app/runners";
 import {
   handleForceSyncMessage,
   requestForceSyncFromPrimary,
