@@ -55,7 +55,7 @@ pnpm install
 ```jsonc
 {
   "scripts": {
-    "dev": "pnpm --filter umechan-opti dev & pnpm --filter epds start",
+    "dev": "pnpm --filter umechan-opti dev & pnpm --filter epds dev",
     "build": "pnpm -r run build",
     "lint": "pnpm --filter umechan-opti run lint",
     "test": "pnpm --filter epds run test"
@@ -107,7 +107,7 @@ cp packages/frontend/.env.example packages/frontend/.env.local
 
 - **NEXT_PUBLIC_PISSYKAKA_API** — URL внешнего API pissykaka (например, `https://scheoble.xyz/api`).
 - **NEXT_PUBLIC_EPDS_API** — URL бэкенда `epds` (например, `http://localhost:3001/api` или через прокси). Запросы из браузера всегда идут через этот (публичный) адрес.
-- **EPDS_API_INTERNAL_URL** — server-only (без `NEXT_PUBLIC_`): адрес бэкенда во внутренней сети для SSR-запросов фронтенда; в docker compose по умолчанию `http://backend:3000/api`. Если не задан, SSR использует `NEXT_PUBLIC_EPDS_API`.
+- **EPDS_API_INTERNAL_URL** — server-only (без `NEXT_PUBLIC_`): адрес бэкенда во внутренней сети для SSR-запросов фронтенда; в docker compose по умолчанию `http://backend-api:3000/api`. Если не задан, SSR использует `NEXT_PUBLIC_EPDS_API`.
 - **NEXT_PUBLIC_DEFAULT_LIMIT** — дефолтный лимит постов/тредов.
 - **NEXT_PUBLIC_FRONT_BASEURL** — базовый URL фронтенда (используется пагинатором).
 - **NEXT_PUBLIC_PAGINATOR_MAX_ITEMS** — максимальное число элементов пагинации.
@@ -135,48 +135,27 @@ cp packages/frontend/.env.example packages/frontend/.env.local
 
 ### Структура `src/`
 
+Бэкенд — два независимых процесса с общей SQLite: **API** (`api.ts`)
+и **синхронизация** (`sync.ts`). Общаются через Unix domain socket
+(папка `ipc/`), протокол `force_sync` сохранён.
+
 ```text
 packages/backend/src/
-  index.ts               # entrypoint: парсинг CLI-флагов, запуск sync + API
-  api/
-    server.ts            # createApiServer(...)
-    index.ts             # реэкспорт createApiServer
-    routes/
-      boards.ts          # REST API для досок/тредов/фида
-      util.ts            # /api/v2/util/* (force_sync, la, /metrics)
-  sync/
-    createSyncService.ts # createSyncService(baseUrl) — оркестратор синка
-    getFullThreads.ts    # полный список тредов из внешнего API
-    index.ts
-    processors/
-      processBoards.ts   # sync boards -> DB
-      processPosts.ts    # sync posts/media -> DB
-  sources/
-    rest.ts              # createRestSource({ baseUrl }) — REST‑клиент pissykaka
-    types.ts             # интерфейс SyncSource
-    index.ts
-  db/
-    dataSource.ts        # TypeORM DataSource (sqlite + путь к dev.db)
-    runMigrations.ts     # helper для прогонки миграций
-    cli.ts               # CLI: migrate / migrate:revert / migrate:show
-    connection.ts        # createDbConnection(): инициализация и репозитории
-    entities/            # Board, Post, Media, Settings
-    migrations/
-      1700000000000-initialMigration.ts
-    repositories/
-      boards.ts
-      posts.ts
-      media.ts
-      settings.ts
-      apis.ts            # read‑модель для API (boards/threads/feed)
-    transformers.ts      # bigintTransformer
-  types/                 # типы внешнего API (Response*, ApiTemplate)
-  utils/
-    config.ts            # конфиг из env: apiDefaultListenPort и т.п.
-    logger.ts            # единый логгер
-    measureTime.ts
-    parallelExecutor.ts
-    sleep.ts
+  api.ts                 # entrypoint: HTTP API процесс
+  sync.ts                # entrypoint: sync процесс (full sync loop + IPC server)
+  app/
+    app.module.ts        # buildApp: Fastify + DI-контейнер + регистрация модулей
+    bootstrap.ts         # сценарии запуска процессов (api / sync loop) + shutdown
+    lifecycle.ts         # хуки onInit / onShutdown
+    app.types.ts         # типы слоя приложения
+  ipc/
+    client.ts            # requestForceSync(threadId) — клиент для API
+    server.ts            # UDS-сервер force_sync для sync-процесса
+    ipc.types.ts         # wire-типы IPC
+  core/                  # config, logger, validation, utils, di, db, media, serialization
+    db/                  # TypeORM: entities, repositories, migrations, cli.ts
+  modules/               # доменные модули: boards, chat, media, util, health, sync
+  sources/               # клиент внешнего API (REST) + contracts/ (DTO-контракты)
 ```
 
 Подробнее — см. `packages/backend/README.md`.

@@ -85,15 +85,18 @@ cp .env.example .env
 - **CHAT_PASSPHRASE_SALT** — соль для хеширования чат-паролей; обязательна при `NODE_ENV=production` (иначе identify не запустится).
 - **COOKIE_SECURE** — `1` для добавления флага `Secure` к чат-куке (при HTTPS за прокси).
 - **LOG_DEBUG** — `1` для отладочных логов.
+- **SYNC_IPC_SOCKET** — путь Unix-сокета для IPC API ↔ sync
+  (по умолчанию `/tmp/epds-sync.sock`; в Docker — внутри shared volume).
 
 ---
 
 ## Скрипты (`package.json`)
 
 - **`pnpm run build`** — компиляция TypeScript в `dist/`.
-- **`pnpm run start`** — сборка и запуск сервера с чтением `.env`.
-- **`pnpm run start:cluster`** — N API workers + sync в primary.
-- **`pnpm run start:no-full-sync`** — запуск без full sync (только API).
+- **`pnpm run start`** — сборка и запуск **API-процесса** (REST только) с чтением `.env`.
+- **`pnpm run start:sync`** — сборка и запуск **sync-процесса** (full sync loop + force_sync IPC server).
+- **`pnpm run start:no-full-sync`** — sync-процесс без initial/periodic full sync.
+- **`pnpm run dev`** — `tsc --watch` + nodemon на оба процесса одновременно.
 - **`pnpm run test`** — типизация + `node --test` по `dist`.
 - **`pnpm run migrate`** — запуск миграций (через `core/db/cli.ts`).
 - **`pnpm run migration:generate`** — генерация миграции на основе текущей схемы.
@@ -101,19 +104,47 @@ cp .env.example .env
 
 ---
 
+## Как стартует бекенд
+
+Два независимых процесса с общей SQLite. Новый человек читает `src/api.ts`
+или `src/sync.ts` (10 строк: guard `DATABASE_URL`, `--help`, вызов
+bootstrap) и дальше один файл — `src/app/bootstrap.ts`.
+
+```text
+API-процесс  (node dist/src/api.js)
+  parseArgs → buildApp → listen → shutdown hooks
+  buildApp: Container → Fastify (CORS, error handler, 404)
+            → modules [boards, chat, media, util, health]
+            → lifecycle.initAll()
+  force_sync → ipc/client.ts → Unix domain socket → sync-процесс
+
+Sync-процесс (node dist/src/sync.js)
+  parseArgs → openDatabase (+migrations) → createSyncService
+            → ipc/server.ts (force_sync listener) → shutdown hooks
+            → runSyncLoop (initial full sync, затем периодический)
+  media-зеркалирование — часть sync-лупа (фоновая работа)
+```
+
+Миграции: оба процесса прогоняют их при старте идемпотентно
+(`SKIP_MIGRATIONS=1` отключает); в Docker первый прогон делает
+одноразовый сервис `backend-init`.
+
+---
+
 ## Архитектура
 
 Слои: **bootstrap → composition root → modules → core**.
 
-- **`main.ts` / `cluster.ts`** — точки входа. В cluster-режиме primary
-  выполняет sync-луп и обрабатывает force_sync IPC, workers работают
-  только как API (`apiOnly`, sync-модуль исключён).
+- **`api.ts` / `sync.ts`** — точки входа двух независимых процессов.
+  API-процесс отдаёт REST и читает SQLite; sync-процесс выполняет
+  full sync loop, зеркалит медиа и держит force_sync IPC server
+  (Unix domain socket). SQLite одна на обоих; записи сериализует SyncLock.
 - **`app/`** — composition root:
   - `app.module.ts` — `buildApp`: DI-контейнер, Fastify (CORS, error
     handler, 404), регистрация модулей, lifecycle (`initAll` / `shutdownAll`);
   - `lifecycle.ts` — хуки `onInit` / `onShutdown` (reverse order);
-  - `runners.ts` — сценарии запуска процесса (monolith / api / sync loop)
-    и graceful shutdown;
+  - `bootstrap.ts` — сценарии запуска процессов (`bootstrapApi`,
+    `bootstrapSync`), sync-луп и graceful shutdown;
   - `app.types.ts` — типы слоя приложения (AppModule, AppLifecycle, флаги,
     sync-опции).
 - **`modules/<domain>/`** — доменные модули (`health`, `boards`, `chat`,
@@ -135,7 +166,9 @@ cp .env.example .env
   - `serialization/` — сериализация постов для API.
 - **`sources/`** — клиент внешнего API (REST); `sources/contracts/` —
   DTO-контракты Scheoble API (единственная точка импорта: `sources/contracts`).
-- **`cluster/`** — IPC primary↔workers и sync lock; `cluster.types.ts` — типы слоя.
+- **`ipc/`** — force_sync client/server поверх Unix domain socket
+  (JSON Lines); `ipc.types.ts` — wire-типы слоя. SyncLock живёт в
+  `core/utils/syncLock.ts` (общий примитив сериализации записей).
 - **`test/`** — тесты, зеркалят структуру `src/` (`src/modules/chat/chat.service.ts`
   → `test/modules/chat/chat.routes.test.ts`); хелперы — `test/support/`
   (temp DB, env), импорт по алиасу `@test/*`. Тесты компилируются в
@@ -151,7 +184,7 @@ cp .env.example .env
    `MediaResolveResult`), контракты (`SyncSource`, `SyncedMediaItem`,
    `DbConnection`). Файлы: `modules/<domain>/<domain>.types.ts`,
    `core/db/db.types.ts`, `core/di/di.types.ts`, `core/media/media.types.ts`,
-   `sources/types.ts`, `app/app.types.ts`, `cluster/cluster.types.ts`,
+   `sources/types.ts`, `app/app.types.ts`, `ipc/ipc.types.ts`,
    `modules/sync/sync.types.ts`;
 3. **`sources/contracts/`** — wire-форматы внешнего API.
 

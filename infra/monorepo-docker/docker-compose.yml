@@ -1,34 +1,60 @@
-services:
-  backend:
-    build:
-      context: ../..
-      dockerfile: infra/monorepo-docker/Dockerfile
-      target: backend-runtime
-      args:
-        NEXT_PUBLIC_PISSYKAKA_API: ${NEXT_PUBLIC_PISSYKAKA_API}
-        NEXT_PUBLIC_EPDS_API: ${NEXT_PUBLIC_EPDS_API}
-        NEXT_PUBLIC_DEFAULT_LIMIT: ${NEXT_PUBLIC_DEFAULT_LIMIT}
-        NEXT_PUBLIC_FRONT_BASEURL: ${NEXT_PUBLIC_FRONT_BASEURL}
-        NEXT_PUBLIC_PAGINATOR_MAX_ITEMS: ${NEXT_PUBLIC_PAGINATOR_MAX_ITEMS}
-        NEXT_PUBLIC_CHAN_NAME: ${NEXT_PUBLIC_CHAN_NAME}
-        NEXT_PUBLIC_FEATURE_FLAG_MODERKA: ${NEXT_PUBLIC_FEATURE_FLAG_MODERKA}
-        METRICS_PASSWORD: ${METRICS_PASSWORD}
-    env_file:
-      - path: ${BACKEND_ENV_FILE:-../../packages/backend/.env}
-        required: false
-    environment:
-      DATABASE_URL: ${BACKEND_DATABASE_URL:-file:./data/dev.db}
-      # API_DEFAULT_LISTEN_PORT: ${BACKEND_PORT:-3000}
-      API_DEFAULT_LISTEN_HOST: 0.0.0.0
-      MEDIA_DATA_DIR: ./media-data
-      API_PUBLIC_BASE_URL: ${API_PUBLIC_BASE_URL:-http://localhost:3000/api}
+# Backend runs as two independent processes sharing one SQLite file:
+#   backend-api  — REST API only (Fastify)
+#   backend-sync — full sync loop, media mirroring, force_sync IPC server
+# They communicate over a Unix domain socket stored in the shared `ipc_data`
+# volume (SYNC_IPC_SOCKET). `backend-init` is a one-shot migration step that
+# both long-running services wait for.
+
+x-backend-common: &backend-common
+  build:
+    context: ../..
+    dockerfile: infra/monorepo-docker/Dockerfile
+    target: backend-runtime
+    args:
+      NEXT_PUBLIC_PISSYKAKA_API: ${NEXT_PUBLIC_PISSYKAKA_API}
+      NEXT_PUBLIC_EPDS_API: ${NEXT_PUBLIC_EPDS_API}
+      NEXT_PUBLIC_DEFAULT_LIMIT: ${NEXT_PUBLIC_DEFAULT_LIMIT}
+      NEXT_PUBLIC_FRONT_BASEURL: ${NEXT_PUBLIC_FRONT_BASEURL}
+      NEXT_PUBLIC_PAGINATOR_MAX_ITEMS: ${NEXT_PUBLIC_PAGINATOR_MAX_ITEMS}
+      NEXT_PUBLIC_CHAN_NAME: ${NEXT_PUBLIC_CHAN_NAME}
+      NEXT_PUBLIC_FEATURE_FLAG_MODERKA: ${NEXT_PUBLIC_FEATURE_FLAG_MODERKA}
       METRICS_PASSWORD: ${METRICS_PASSWORD}
+  env_file:
+    - path: ${BACKEND_ENV_FILE:-../../packages/backend/.env}
+      required: false
+  environment:
+    DATABASE_URL: ${BACKEND_DATABASE_URL:-file:./data/dev.db}
+    API_DEFAULT_LISTEN_HOST: 0.0.0.0
+    MEDIA_DATA_DIR: ./media-data
+    SYNC_IPC_SOCKET: /app/packages/backend/ipc/sync.sock
+    API_PUBLIC_BASE_URL: ${API_PUBLIC_BASE_URL:-http://localhost:3000/api}
+    METRICS_PASSWORD: ${METRICS_PASSWORD}
+  volumes:
+    - backend_data:/app/packages/backend/data
+    - media_data:/app/packages/backend/media-data
+    - ipc_data:/app/packages/backend/ipc
+  restart: always
+
+services:
+  backend-init:
+    <<: *backend-common
+    restart: "no"
+    command: node dist/src/core/db/cli.js migrate
+
+  backend-api:
+    <<: *backend-common
     ports:
       - "${BACKEND_PORT:-3000}:3000"
-    volumes:
-      - backend_data:/app/packages/backend/data
-      - media_data:/app/packages/backend/media-data
-    restart: always
+    depends_on:
+      backend-init:
+        condition: service_completed_successfully
+
+  backend-sync:
+    <<: *backend-common
+    command: node dist/src/sync.js
+    depends_on:
+      backend-init:
+        condition: service_completed_successfully
 
   frontend:
     build:
@@ -51,13 +77,15 @@ services:
       METRICS_PASSWORD: ${METRICS_PASSWORD}
       # SSR fetches the backend over the compose network instead of the public URL.
       # Runtime server-side variable — NOT a build arg (never inlined into the browser bundle).
-      EPDS_API_INTERNAL_URL: ${EPDS_API_INTERNAL_URL:-http://backend:3000/api}
+      EPDS_API_INTERNAL_URL: ${EPDS_API_INTERNAL_URL:-http://backend-api:3000/api}
     ports:
       - "${FRONTEND_PORT:-3040}:3040"
     depends_on:
-      - backend
+      backend-api:
+        condition: service_started
     restart: always
 
 volumes:
   backend_data:
   media_data:
+  ipc_data:

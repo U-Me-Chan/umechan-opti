@@ -14,9 +14,10 @@ import { LifecycleRegistry } from "./lifecycle";
 /**
  * Composition root (Nest-style AppModule).
  *
- * Builds the DI container, opens the database, wires the Fastify instance
- * (CORS, error "filter", 404 handler) and binds every route module.
- * Bootstrap (main.ts / cluster.ts) calls `startListen`; graceful shutdown
+ * Builds the DI container, wires the Fastify instance (CORS, error
+ * "filter", 404 handler) and binds every route module. The database is
+ * opened lazily on first repository resolution. Bootstrap (api.ts /
+ * sync.ts via app/bootstrap.ts) calls `startListen`; graceful shutdown
  * goes through `shutdown`.
  */
 export const buildApp = async (opts: AppModuleOptions): Promise<AppModule> => {

@@ -53,6 +53,13 @@
 
 ## Docker / infra
 
+- [x] ~~**Мono/cluster → два процесса.**~~ Закрыто (`419493e`, `2f50f6b`):
+      cluster-режим удалён; `api.js` + `sync.js` — независимые процессы,
+      force_sync через Unix domain socket (wire-протокол сохранён);
+      compose: одноразовый `backend-init` + `backend-api` + `backend-sync`
+      с общими томами SQLite и сокета (`ipc_data`). Попутно найден и
+      исправлен баг: относительный `DATABASE_URL` резолвился внутрь `dist/`
+      после переезда тестов (`rootDir: "."`).
 - [x] ~~**Убрать мёртвый сервис `database` (mysql:8.3) из
       `infra/monorepo-docker/docker-compose.yml`.**~~ Закрыто (`2c32c07`):
       сервис, том `mysql_data` и `MYSQL_*` из `.env.example` удалены;
@@ -77,5 +84,6 @@
 _Сгенерировано по итогам рефакторингов P2P-removal → Phases 0–8 → Variant B →
 Docker-fixes → Variant C (types) → `@/` alias → test/ tree → TODO-remediation
 (`8d2ee9d`…`2c32c07`) → находки-миноры (types `EpdsResponsePostById`/`EpdsResponseForceSync`,
-документация `thread_size`).
+документация `thread_size`) → DI/naming (`47803d4`) → два процесса api+sync
+(`419493e`, `2f50f6b`).
 Дата: 2026-12-18._
