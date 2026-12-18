@@ -1,0 +1,17 @@
+# Build context exclusions for the monorepo Dockerfile(s).
+# The build context is the repo root (see infra/monorepo-docker/docker-compose.yml),
+# so these patterns must live here to be applied by the classic builder.
+.git
+.cursor
+.plans
+**/node_modules
+**/.next
+**/dist
+**/.turbo
+**/.DS_Store
+**/.env
+**/.env.local
+**/media-data
+**/*.db*
+**/data/
+infra/monorepo-docker/.env

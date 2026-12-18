@@ -51,7 +51,8 @@ WORKDIR /app/packages/backend
 
 EXPOSE 3000
 
-CMD ["sh", "-c", "node dist/db/cli.js migrate && npm run start:cluster"]
+# Env comes from compose (env_file/environment), not from a baked .env file.
+CMD ["sh", "-c", "node dist/core/db/cli.js migrate && node dist/cluster.js"]
 
 FROM node:22-alpine AS frontend-runtime
 

@@ -4,5 +4,10 @@
 **/.next
 **/dist
 **/.turbo
+**/.env
+**/.env.local
+**/media-data
+**/*.db*
+**/data/
 **/.DS_Store
 infra/monorepo-docker/.env
