@@ -9,8 +9,8 @@
     "start:cluster": "tsc && node --env-file=.env dist/cluster.js",
     "start:no-full-sync": "tsc && node --env-file=.env dist/main.js --no-full-sync",
     "test": "tsc && node --env-file=.env --test \"./dist/**/*.test.js\"",
-    "migrate": "tsc && node --env-file=.env dist/db/cli.js migrate",
-    "migration:generate": "tsc && typeorm-ts-node-commonjs migration:generate -d dist/db/dataSource.js",
+    "migrate": "tsc && node --env-file=.env dist/core/db/cli.js migrate",
+    "migration:generate": "tsc && typeorm-ts-node-commonjs migration:generate -d dist/core/db/dataSource.js",
     "migration:create": "typeorm-ts-node-commonjs migration:create",
     "build:watch": "tsc --watch",
     "dev": "pnpm run build && concurrently \"pnpm run build:watch\" \"nodemon --watch dist --watch ../shared/dist -e js,json --delay 2 --exec 'node --env-file=.env dist/main.js'\""

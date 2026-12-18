@@ -1,5 +1,5 @@
 import "./env";
-import { createDbConnection, type DbConnection } from "../db/connection";
+import { createDbConnection, type DbConnection } from "../core/db/connection";
 import type { ResponseBoard } from "../types/responseBoardsList";
 import type { ResponsePost } from "../types/responseThreadsList";
 

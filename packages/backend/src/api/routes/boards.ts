@@ -1,5 +1,5 @@
 import { FastifyInstance, FastifyRequest } from "fastify";
-import type { DbConnection } from "../../db/connection";
+import type { DbConnection } from "../../core/db/connection";
 import { jsonSchema, nonNegativeIntString, positiveIntString } from "../../core/validation";
 import { serializeMedia, serializePost, serializePosts } from "../serializers/post";
 

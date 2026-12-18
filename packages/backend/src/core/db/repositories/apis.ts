@@ -1,4 +1,4 @@
-import { defaultLimit, defaultThreadSize, bannedBoardTags } from "../../core/config";
+import { defaultLimit, defaultThreadSize, bannedBoardTags } from "../../config";
 import { DataSource, type ObjectLiteral, type SelectQueryBuilder } from "typeorm";
 import { Board } from "../entities/Board";
 import { Post } from "../entities/Post";

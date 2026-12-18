@@ -1,7 +1,7 @@
 import type { EpdsPost, EpdsPostMedia } from "@umechan/shared";
 import { EpdsPostMediaType } from "@umechan/shared";
-import type { Media } from "../../db/entities/Media";
-import type { Post } from "../../db/entities/Post";
+import type { Media } from "../../core/db/entities/Media";
+import type { Post } from "../../core/db/entities/Post";
 import { buildPublicMediaUrl } from "../../media/paths";
 
 const mediaTypeToEpds = (mediaType: string): EpdsPostMediaType => {

@@ -7,6 +7,13 @@ export const Tokens = {
   DataSource: "DataSource",
   /** Assembled repository bundle (core/db). */
   Db: "Db",
+  /** Individual repositories (core/db). */
+  BoardsRepo: "BoardsRepo",
+  PostsRepo: "PostsRepo",
+  ChatRepo: "ChatRepo",
+  MediaRepo: "MediaRepo",
+  SettingsRepo: "SettingsRepo",
+  ApiQueriesRepo: "ApiQueriesRepo",
   /** modules/boards */
   BoardsService: "BoardsService",
   /** modules/chat */

@@ -1,5 +1,5 @@
 import type { FastifyInstance } from "fastify";
-import type { DbConnection } from "../../db/connection";
+import type { DbConnection } from "../../core/db/connection";
 
 /**
  * Liveness/readiness probe. No auth: it must stay reachable for load

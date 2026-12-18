@@ -1,10 +1,10 @@
-import type { ResponsePost } from "../../types/responseThreadsList";
+import type { ResponsePost } from "../../../types/responseThreadsList";
 import { MediaType } from "@umechan/shared";
 import { DataSource, In } from "typeorm";
 import { Media } from "../entities/Media";
 import { Post } from "../entities/Post";
-import { deleteFilesForMedia } from "../../media/storage";
-import { mediaSyncIdFromNaturalKey } from "../../core/utils/syncIds";
+import { deleteFilesForMedia } from "../../../media/storage";
+import { mediaSyncIdFromNaturalKey } from "../../utils/syncIds";
 
 const stickyBlockedFromResponse = (post: ResponsePost) => ({
   isSticky: Boolean(post.is_sticky),

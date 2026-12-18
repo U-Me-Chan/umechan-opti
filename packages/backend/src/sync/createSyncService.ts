@@ -1,4 +1,4 @@
-import { createDbConnection } from "../db/connection";
+import { createDbConnection } from "../core/db/connection";
 import { createRestSource } from "../sources";
 import { logger } from "../core/logger";
 import { getFullThreads, getFullThreadsV2 } from "./getFullThreads";

@@ -1,4 +1,4 @@
-import type { DbConnection } from "../../db/connection";
+import type { DbConnection } from "../../core/db/connection";
 import type { ResponsePost } from "../../types/responseThreadsList";
 import { MediaType } from "@umechan/shared";
 import { logger } from "../../core/logger";

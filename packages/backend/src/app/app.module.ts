@@ -1,7 +1,8 @@
 import createFastify from "fastify";
 import fastifyCors from "@fastify/cors";
 import type { FastifyInstance } from "fastify";
-import { createDbConnection, type DbConnection } from "../db/connection";
+import { registerDbModule } from "../core/db/db.module";
+import type { DbConnection } from "../core/db/connection";
 import { logger } from "../core/logger";
 import { bindBoardsRoutes } from "../api/routes/boards";
 import { bindHealthRoutes } from "../api/routes/health";
@@ -40,9 +41,8 @@ export const buildApp = async (opts: AppModuleOptions): Promise<AppModule> => {
   const container = new Container();
   const lifecycle = new LifecycleRegistry();
 
-  const db: DbConnection = await createDbConnection();
-  container.provide(Tokens.DataSource, () => db.dataSource);
-  container.provide(Tokens.Db, () => db);
+  registerDbModule(container);
+  const db = await container.resolve<DbConnection>(Tokens.Db);
 
   const fastify = createFastify();
   fastify.register(fastifyCors, {
