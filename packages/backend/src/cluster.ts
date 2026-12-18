@@ -7,7 +7,7 @@ import {
   requestForceSyncFromPrimary,
 } from "./cluster/ipc";
 import { createSyncLock } from "./cluster/syncLock";
-import { createSyncService } from "./sync";
+import { createSyncService } from "./modules/sync";
 import { pissykakaApi } from "./core/config";
 import { logger } from "./core/logger";
 

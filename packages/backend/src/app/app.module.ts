@@ -84,6 +84,10 @@ export const buildApp = async (opts: AppModuleOptions): Promise<AppModule> => {
   await registerHealthModule(fastify, container);
   logger.info("Health routes binded");
 
+  // Nest-style bootstrap: modules with onInit hooks run here, in
+  // registration order (currently none; the primitive is wired for them).
+  await lifecycle.initAll();
+
   const startListen = async () => {
     await fastify.ready();
     await new Promise<void>((resolve, reject) => {

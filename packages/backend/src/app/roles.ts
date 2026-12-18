@@ -1,5 +1,5 @@
-import { createSyncService } from "../sync";
-import type { CreateSyncServiceReturn } from "../sync";
+import { createSyncService } from "../modules/sync";
+import type { CreateSyncServiceReturn } from "../modules/sync";
 import type { SyncLock } from "../cluster/syncLock";
 import { buildApp, type AppModule } from "./app.module";
 import {
