@@ -2,17 +2,15 @@ import createFastify from "fastify";
 import fastifyCors from "@fastify/cors";
 import type { FastifyInstance } from "fastify";
 import { registerDbModule } from "../core/db/db.module";
-import type { DbConnection } from "../core/db/connection";
 import { logger } from "../core/logger";
 import { registerBoardsModule } from "../modules/boards/boards.module";
-import { bindChatRoutes } from "../api/routes/boards";
+import { registerChatModule } from "../modules/chat/chat.module";
 import { registerHealthModule } from "../modules/health/health.module";
 import { bindMediaRoutes } from "../api/routes/media";
 import { bindUtilRoutes } from "../api/routes/util";
 import type { ApiServerSyncOptions } from "../api/syncOptions";
 import { Container } from "./container";
 import { LifecycleRegistry } from "./lifecycle";
-import { Tokens } from "./tokens";
 
 export type AppModuleOptions = {
   listenPort: number;
@@ -43,7 +41,6 @@ export const buildApp = async (opts: AppModuleOptions): Promise<AppModule> => {
   const lifecycle = new LifecycleRegistry();
 
   registerDbModule(container);
-  const db = await container.resolve<DbConnection>(Tokens.Db);
 
   const fastify = createFastify();
   fastify.register(fastifyCors, {
@@ -75,8 +72,7 @@ export const buildApp = async (opts: AppModuleOptions): Promise<AppModule> => {
   await registerBoardsModule(fastify, container);
   logger.info("Board routes binded");
 
-  // TODO(B4b): ChatModule replaces this legacy binder.
-  bindChatRoutes(fastify, db);
+  await registerChatModule(fastify, container);
   logger.info("Chat routes binded");
 
   bindMediaRoutes(fastify);
