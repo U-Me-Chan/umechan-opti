@@ -4,7 +4,8 @@ import type { FastifyInstance } from "fastify";
 import { registerDbModule } from "../core/db/db.module";
 import type { DbConnection } from "../core/db/connection";
 import { logger } from "../core/logger";
-import { bindBoardsRoutes } from "../api/routes/boards";
+import { registerBoardsModule } from "../modules/boards/boards.module";
+import { bindChatRoutes } from "../api/routes/boards";
 import { registerHealthModule } from "../modules/health/health.module";
 import { bindMediaRoutes } from "../api/routes/media";
 import { bindUtilRoutes } from "../api/routes/util";
@@ -71,8 +72,12 @@ export const buildApp = async (opts: AppModuleOptions): Promise<AppModule> => {
     reply.status(404).send({ ok: false, error: "not found" });
   });
 
-  bindBoardsRoutes(fastify, db);
+  await registerBoardsModule(fastify, container);
   logger.info("Board routes binded");
+
+  // TODO(B4b): ChatModule replaces this legacy binder.
+  bindChatRoutes(fastify, db);
+  logger.info("Chat routes binded");
 
   bindMediaRoutes(fastify);
   logger.info("Media routes binded");

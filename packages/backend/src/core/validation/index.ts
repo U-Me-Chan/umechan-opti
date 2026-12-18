@@ -7,6 +7,9 @@
 export const nonNegativeIntString = { type: "string", pattern: "^[0-9]+$" };
 export const positiveIntString = { type: "string", pattern: "^[1-9][0-9]*$" };
 
+/** Board tag param: any non-empty bounded string (tags are slugs, not ints). */
+export const boardTagSchema = { type: "string", minLength: 1, maxLength: 64 };
+
 export const jsonSchema = (props: Record<string, unknown>) => ({
   type: "object",
   properties: props,

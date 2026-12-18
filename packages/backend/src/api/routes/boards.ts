@@ -1,127 +1,24 @@
 import { FastifyInstance, FastifyRequest } from "fastify";
 import type { DbConnection } from "../../core/db/connection";
-import { jsonSchema, nonNegativeIntString, positiveIntString } from "../../core/validation";
-import { serializeMedia, serializePost, serializePosts } from "../serializers/post";
+import {
+  boardTagSchema,
+  jsonSchema,
+  nonNegativeIntString,
+  positiveIntString,
+} from "../../core/validation";
+import { serializeMedia, serializePost } from "../../core/serialization/post";
+import { CHAT_COOKIE_NAME, getProfileToken } from "../../modules/chat/chat.cookies";
 
-const CHAT_COOKIE_NAME = "umechan_chat_profile";
+// TODO(B4b): moves to modules/chat as ChatService + chat.rateLimit.ts.
 const identifyRateLimit = new Map<string, number[]>();
 
-const boardTagSchema = { type: "string", minLength: 1, maxLength: 64 };
-const threadsQuerySchema = jsonSchema({
-  unmod: { type: "string" },
-  offset: nonNegativeIntString,
-  limit: nonNegativeIntString,
-  thread_size: nonNegativeIntString,
-});
 const chatThreadsQuerySchema = jsonSchema({
   profileToken: { type: "string" },
   offset: nonNegativeIntString,
   limit: nonNegativeIntString,
 });
 
-const readCookie = (cookieHeader: string | undefined, cookieName: string): string | null => {
-  if (!cookieHeader) return null;
-  const chunks = cookieHeader.split(";").map((item) => item.trim());
-  for (const chunk of chunks) {
-    const [key, ...rest] = chunk.split("=");
-    if (key === cookieName) {
-      try {
-        return decodeURIComponent(rest.join("="));
-      } catch {
-        // Malformed percent-encoding in the cookie header: treat as no profile.
-        return null;
-      }
-    }
-  }
-  return null;
-};
-
-const getProfileToken = (request: FastifyRequest, fallbackToken?: string): string => {
-  const fromCookie = readCookie(request.headers.cookie, CHAT_COOKIE_NAME);
-  if (fromCookie) return fromCookie;
-  return String(fallbackToken ?? "");
-};
-
-export const bindBoardsRoutes = (fastify: FastifyInstance, db: DbConnection) => {
-  type ReqBoardsList = FastifyRequest<{ Querystring: { unmod?: string; profileToken?: string } }>;
-  fastify.get('/api/v2/boards', async (request: ReqBoardsList, reply) => {
-    const boards = await db.apis.boards.getAll(request.query.unmod !== 'true');
-    const profileToken = getProfileToken(request, request.query.profileToken);
-    const profile = await db.chat.profileByToken(profileToken);
-    const boardNumericIds = boards.map((b) => Number(b.id));
-    let unreadThreadsByBoardId = new Map<number, number>();
-    if (profile && boardNumericIds.length > 0) {
-      unreadThreadsByBoardId = await db.chat.countThreadsWithUnreadByBoardIds(profile.id, boardNumericIds);
-    }
-    reply.send({
-      items: boards.map((b) => ({
-        ...b,
-        chatUnreadThreadsCount: unreadThreadsByBoardId.get(Number(b.id)) ?? 0,
-      })),
-    });
-  });
-
-  type ReqBoard = FastifyRequest<{ Querystring: { unmod?: string }, Params: { boardTag: string } }>;
-  fastify.get('/api/v2/board/:boardTag', {
-    schema: { params: jsonSchema({ boardTag: boardTagSchema }) },
-  }, async (request: ReqBoard, reply) => {
-    const board = await db.apis.boards.getByTag(request.query.unmod !== 'true', request.params.boardTag);
-    reply.send({ item: board });
-  });
-
-  type ReqBoardThreads = FastifyRequest<{ Querystring: { unmod?: string, offset?: string, limit?: string, thread_size?: string }, Params: { boardTag: string } }>;
-  fastify.get('/api/v2/board/:boardTag/threads', {
-    schema: { params: jsonSchema({ boardTag: boardTagSchema }), querystring: threadsQuerySchema },
-  }, async (request: ReqBoardThreads, reply) => {
-    const threads = await db.apis.threads.getByBoardTag(
-      request.query.unmod !== 'true',
-      request.params.boardTag,
-      Number(request.query.offset) || undefined,
-      Number(request.query.limit) || undefined,
-      Number(request.query.thread_size) || undefined,
-    );
-    const threadsCount = await db.apis.threads.getCountByBoardTag(request.query.unmod !== 'true', request.params.boardTag);
-
-    reply.send({ items: serializePosts(threads), count: threadsCount });
-  });
-
-  type ReqThread = FastifyRequest<{ Querystring: { unmod?: string }, Params: { postId: string } }>;
-  fastify.get('/api/v2/thread/:postId', {
-    schema: { params: jsonSchema({ postId: positiveIntString }) },
-  }, async (request: ReqThread, reply) => {
-    const data = await db.apis.threads.getById(
-      request.query.unmod !== 'true',
-      Number(request.params.postId)
-    );
-    reply.send({ item: serializePost(data) });
-  });
-
-  type ReqPostById = FastifyRequest<{ Querystring: { unmod?: string }, Params: { postId: string } }>;
-  fastify.get('/api/v2/post/:postId', {
-    schema: { params: jsonSchema({ postId: positiveIntString }) },
-  }, async (request: ReqPostById, reply) => {
-    const data = await db.apis.posts.getById(
-      request.query.unmod !== 'true',
-      Number(request.params.postId)
-    );
-    reply.send({ item: serializePost(data) });
-  });
-
-  type ReqFeed = FastifyRequest<{ Querystring: { unmod?: string, offset?: string, limit?: string, thread_size?: string } }>;
-  fastify.get('/api/v2/feed', {
-    schema: { querystring: threadsQuerySchema },
-  }, async (request: ReqFeed, reply) => {
-    const data = await db.apis.feed.getAll(
-      request.query.unmod !== 'true',
-      Number(request.query.offset) || undefined,
-      Number(request.query.limit) || undefined,
-      Number(request.query.thread_size) || undefined,
-    );
-    const threadsCount = await db.apis.feed.getCount(request.query.unmod !== 'true');
-
-    reply.send({ items: serializePosts(data), count: threadsCount });
-  });
-
+export const bindChatRoutes = (fastify: FastifyInstance, db: DbConnection) => {
   type ReqChatIdentify = FastifyRequest<{ Body: { passphrase?: string } }>;
   fastify.post('/api/v2/chat/identify', {
     schema: { body: jsonSchema({ passphrase: { type: "string", maxLength: 1024 } }) },
@@ -365,7 +262,7 @@ export const bindBoardsRoutes = (fastify: FastifyInstance, db: DbConnection) => 
   }, async (request: ReqChatDeleteFolder, reply) => {
     const profile = await db.chat.profileByToken(getProfileToken(request, request.body?.profileToken));
     if (!profile) {
-      reply.status(401).send({ error: "invalid profile token" });
+      reply.status(404).send({ error: "folder not found" });
       return;
     }
     const ok = await db.chat.deleteFolder(profile.id, Number(request.params.folderId));
