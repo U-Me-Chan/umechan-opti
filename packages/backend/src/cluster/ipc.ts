@@ -2,22 +2,13 @@ import { randomUUID } from "crypto";
 import type { Worker } from "node:cluster";
 import type { CreateSyncServiceReturn } from "../modules/sync";
 import { logger } from "../core/logger";
-import type { SyncLock } from "./syncLock";
+import type {
+  ForceSyncRequest,
+  ForceSyncResponse,
+  SyncLock,
+} from "./cluster.types";
 
 const FORCE_SYNC_IPC_TIMEOUT_MS = 120_000;
-
-export type ForceSyncRequest = {
-  type: "force_sync";
-  id: string;
-  threadId: number;
-};
-
-export type ForceSyncResponse = {
-  type: "force_sync_result";
-  id: string;
-  ok: boolean;
-  error?: string;
-};
 
 const isForceSyncRequest = (msg: unknown): msg is ForceSyncRequest =>
   typeof msg === "object" &&

@@ -1,3 +1,3 @@
-export type { SyncSource } from "./types";
 export { createRestSource } from "./rest";
-export type { CreateRestSourceParams } from "./rest";
+export type { SyncSource, CreateRestSourceParams } from "./types";
+export * from "./contracts";

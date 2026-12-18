@@ -1,12 +1,9 @@
 import type { FastifyInstance } from "fastify";
 import type { Container } from "../../app/container";
 import { Tokens } from "../../app/tokens";
-import type { DbConnection } from "../../core/db/connection";
 import { BoardsService } from "./boards.service";
 import { bindBoardsRoutes } from "./boards.routes";
-
-type ApiQueries = DbConnection["apis"];
-type ChatRepository = DbConnection["chat"];
+import type { ApiQueries, ChatRepository } from "./boards.types";
 
 /**
  * Boards module: provides BoardsService (API-query repo + chat repo for

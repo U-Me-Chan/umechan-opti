@@ -1,6 +1,7 @@
 import { Container } from "../../app/container";
 import { Tokens } from "../../app/tokens";
-import { createDbConnection, type DbConnection } from "./connection";
+import { createDbConnection } from "./connection";
+import type { DbConnection } from "./db.types";
 
 /**
  * Database module: provides the DataSource, the repository bundle and each

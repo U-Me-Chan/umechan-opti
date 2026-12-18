@@ -5,8 +5,6 @@ import { getFullThreads, getFullThreadsV2 } from "./getFullThreads";
 import { processBoards } from "./processors/processBoards";
 import { processPosts } from "./processors/processPosts";
 
-export type CreateSyncServiceReturn = Awaited<ReturnType<typeof createSyncService>>;
-
 export const createSyncService = async (baseUrl: string) => {
   const source = createRestSource({ baseUrl });
   const db = await createDbConnection();

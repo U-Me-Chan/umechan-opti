@@ -1,8 +1,9 @@
-import { FastifyInstance, FastifyRequest } from "fastify";
-import type { ApiServerSyncOptions } from "../../app/syncOptions";
+import { FastifyInstance } from "fastify";
+import type { ApiServerSyncOptions } from "../../app/app.types";
 import { logger } from "../../core/logger";
 import os from "node:os";
 import type { MetricsService } from "./metrics.service";
+import type { ReqForceSync } from "./util.types";
 
 export const bindUtilRoutes = (
   fastify: FastifyInstance,
@@ -11,9 +12,7 @@ export const bindUtilRoutes = (
 ) => {
   const { syncService, requestForceSync } = sync;
 
-  type ForceSyncBody = { thread_id?: number | string };
-
-  fastify.post('/api/v2/util/force_sync', async (request: FastifyRequest<{ Body: ForceSyncBody }>, reply) => {
+  fastify.post('/api/v2/util/force_sync', async (request: ReqForceSync, reply) => {
     const raw = request.body?.thread_id;
     const threadId =
       raw === undefined || raw === null || raw === ""

@@ -1,14 +1,5 @@
 import { logger } from "../core/logger";
-
-/**
- * Nest-style lifecycle hooks for app modules.
- * `onInit` runs in registration order during bootstrap; `onShutdown` runs in
- * reverse order, and one failing hook never blocks the remaining ones.
- */
-export interface AppLifecycle {
-  onInit?(): void | Promise<void>;
-  onShutdown?(): void | Promise<void>;
-}
+import type { AppLifecycle } from "./app.types";
 
 export class LifecycleRegistry {
   private readonly members: AppLifecycle[] = [];

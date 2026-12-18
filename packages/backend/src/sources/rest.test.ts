@@ -1,8 +1,7 @@
 import "../test-support/env";
 import createFastify, { type FastifyInstance } from "fastify";
 import { createRestSource } from "./rest";
-import type { ResponseBoard } from "../types/responseBoardsList";
-import type { ResponsePost } from "../types/responseThreadsList";
+import type { ResponseBoard, ResponsePost } from "./contracts";
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
 

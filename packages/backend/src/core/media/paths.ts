@@ -1,7 +1,6 @@
 import { createHash } from "node:crypto";
 import { getApiPublicBaseUrl } from "../config";
-
-export type MediaFileType = "image" | "image_preview" | "video" | "video_preview";
+import type { MediaFileType } from "./media.types";
 
 const MAX_FILE_NAME_LENGTH = 100;
 const SAFE_FILENAME_PATTERN = /^[a-zA-Z0-9._-]+$/;

@@ -1,14 +1,12 @@
 import axios from "axios";
-import type { ApiTemplate } from "../types/apiTemplate";
-import type { ResponseBoardsList } from "../types/responseBoardsList";
-import type { ResponseThreadsList } from "../types/responseThreadsList";
-import type { ResponseThreadPostsList } from "../types/responseThreadPostsList";
+import type {
+  ApiTemplate,
+  ResponseBoardsList,
+  ResponseThreadsList,
+  ResponseThreadPostsList,
+} from "./contracts";
 import { fetchEntitiesFromApiBaseLimit, ignoredBoardTags } from "../core/config";
-import type { SyncSource } from "./types";
-
-export type CreateRestSourceParams = {
-  baseUrl: string;
-};
+import type { CreateRestSourceParams, SyncSource } from "./types";
 
 export const createRestSource = (params: CreateRestSourceParams): SyncSource => {
   const request = axios.create({

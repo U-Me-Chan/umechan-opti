@@ -26,5 +26,3 @@ export const createDbConnection = async () => {
     chat: dbModelChat(AppDataSource),
   };
 };
-
-export type DbConnection = Awaited<ReturnType<typeof createDbConnection>>;

@@ -1,28 +1,11 @@
-import type { MediaType } from "@umechan/shared";
 import { MediaType as MediaTypeEnum } from "@umechan/shared";
-import type { DbConnection } from "../db/connection";
+import type { DbConnection } from "../db/db.types";
 import type { Media } from "../db/entities/Media";
 import { downloadMediaFile } from "./download";
 import { hashLocalFile } from "./hash";
 import { originFileType, previewFileType } from "./paths";
 import { deleteFile, deleteFilesForMedia, fileExists } from "./storage";
-
-export type IncomingMediaItem = {
-  postId: number;
-  threadId: number;
-  mediaType: MediaType;
-  link: string | null;
-  preview: string | null;
-  skipDownload?: boolean;
-};
-
-export type SyncedMediaItem = IncomingMediaItem & {
-  localPath: string | null;
-  localPreviewPath: string | null;
-  contentSha256: string | null;
-  previewSha256: string | null;
-  existingSyncId?: string;
-};
+import type { IncomingMediaItem, SyncedMediaItem } from "./media.types";
 
 const mediaKey = (item: { postId: number; mediaType: string; urlOrigin: string | null }) =>
   `${item.postId}:${item.mediaType}:${item.urlOrigin ?? ""}`;

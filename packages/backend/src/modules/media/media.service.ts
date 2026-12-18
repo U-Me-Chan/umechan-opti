@@ -1,10 +1,7 @@
 import fs from "node:fs";
 import { isSafeFilename } from "../../core/media/paths";
 import { resolveAbsolutePathFromParts } from "../../core/media/storage";
-
-export type MediaResolveResult =
-  | { ok: true; absolutePath: string }
-  | { ok: false; status: 400 | 404; error: string };
+import type { MediaResolveResult } from "./media.types";
 
 /** Resolves a media file request to an on-disk path (or a typed failure). */
 export class MediaService {

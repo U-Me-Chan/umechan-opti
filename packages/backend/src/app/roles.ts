@@ -1,7 +1,8 @@
 import { createSyncService } from "../modules/sync";
 import type { CreateSyncServiceReturn } from "../modules/sync";
-import type { SyncLock } from "../cluster/syncLock";
-import { buildApp, type AppModule } from "./app.module";
+import type { SyncLock } from "../cluster/cluster.types";
+import { buildApp } from "./app.module";
+import type { AppFlags, AppModule } from "./app.types";
 import {
   apiDefaultListenHost,
   apiDefaultListenPort,
@@ -28,11 +29,6 @@ const registerShutdown = (onShutdown: () => Promise<void> | void) => {
   };
   process.on("SIGTERM", () => handle("SIGTERM"));
   process.on("SIGINT", () => handle("SIGINT"));
-};
-
-export type AppFlags = {
-  noFullSync: boolean;
-  noApiServer: boolean;
 };
 
 export const parseAppFlags = (): AppFlags => ({

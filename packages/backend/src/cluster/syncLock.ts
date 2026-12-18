@@ -1,4 +1,4 @@
-export type SyncLock = <T>(fn: () => Promise<T>) => Promise<T>;
+import type { SyncLock } from "./cluster.types";
 
 export const createSyncLock = (): SyncLock => {
   let tail: Promise<void> = Promise.resolve();

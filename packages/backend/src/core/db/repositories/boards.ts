@@ -1,4 +1,4 @@
-import type { ResponseBoard } from "../../../types/responseBoardsList";
+import type { ResponseBoard } from "../../../sources/contracts";
 import { DataSource } from "typeorm";
 import { Board } from "../entities/Board";
 import { getPrivateBoardIds } from "../../media/boardPrivacy";

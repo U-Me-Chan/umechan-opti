@@ -1,5 +1,5 @@
-import type { DbConnection } from "../../../core/db/connection";
-import type { ResponseBoard } from "../../../types/responseBoardsList";
+import type { DbConnection } from "../../../core/db/db.types";
+import type { ResponseBoard } from "../../../sources/contracts";
 import { logger } from "../../../core/logger";
 import { measureTime } from "../../../core/utils/measureTime";
 

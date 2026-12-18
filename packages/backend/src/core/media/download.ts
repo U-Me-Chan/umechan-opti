@@ -7,7 +7,8 @@ import {
   getMediaDownloadRetryDelayMs,
   getMediaDownloadTimeoutMs,
 } from "../config";
-import { buildRelativePath, type MediaFileType, buildMediaFileName } from "./paths";
+import { buildRelativePath, buildMediaFileName } from "./paths";
+import type { MediaFileType } from "./media.types";
 import { ensureThreadDir, fileExists, resolveAbsolutePath } from "./storage";
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));

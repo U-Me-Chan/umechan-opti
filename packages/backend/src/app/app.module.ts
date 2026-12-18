@@ -1,6 +1,5 @@
 import createFastify from "fastify";
 import fastifyCors from "@fastify/cors";
-import type { FastifyInstance } from "fastify";
 import { registerDbModule } from "../core/db/db.module";
 import { logger } from "../core/logger";
 import { registerBoardsModule } from "../modules/boards/boards.module";
@@ -8,25 +7,9 @@ import { registerChatModule } from "../modules/chat/chat.module";
 import { registerHealthModule } from "../modules/health/health.module";
 import { registerMediaModule } from "../modules/media/media.module";
 import { registerUtilModule } from "../modules/util/util.module";
-import type { ApiServerSyncOptions } from "./syncOptions";
+import type { AppModule, AppModuleOptions } from "./app.types";
 import { Container } from "./container";
 import { LifecycleRegistry } from "./lifecycle";
-
-export type AppModuleOptions = {
-  listenPort: number;
-  listenHost: string;
-  /** Sync service / force-sync delegation; omit for API-only workers. */
-  sync?: ApiServerSyncOptions;
-};
-
-export type AppModule = {
-  fastify: FastifyInstance;
-  container: Container;
-  lifecycle: LifecycleRegistry;
-  startListen: () => Promise<void>;
-  /** Run lifecycle shutdown hooks (reverse order), then close the HTTP server. */
-  shutdown: () => Promise<void>;
-};
 
 /**
  * Composition root (Nest-style AppModule).

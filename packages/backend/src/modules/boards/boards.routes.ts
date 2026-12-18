@@ -1,12 +1,19 @@
-import { FastifyInstance, FastifyRequest } from "fastify";
+import { FastifyInstance } from "fastify";
 import { boardTagSchema, jsonSchema, positiveIntString } from "../../core/validation";
 import { getProfileToken } from "../chat/chat.cookies";
 import { threadsQuerySchema } from "./boards.schemas";
 import type { BoardsService } from "./boards.service";
+import type {
+  ReqBoard,
+  ReqBoardThreads,
+  ReqBoardsList,
+  ReqFeed,
+  ReqPostById,
+  ReqThread,
+} from "./boards.types";
 
 /** Thin HTTP layer: schema validation, request parsing, service calls. */
 export const bindBoardsRoutes = (fastify: FastifyInstance, boards: BoardsService) => {
-  type ReqBoardsList = FastifyRequest<{ Querystring: { unmod?: string; profileToken?: string } }>;
   fastify.get('/api/v2/boards', async (request: ReqBoardsList, reply) => {
     const profileToken = getProfileToken(request, request.query.profileToken);
     reply.send(
@@ -14,7 +21,6 @@ export const bindBoardsRoutes = (fastify: FastifyInstance, boards: BoardsService
     );
   });
 
-  type ReqBoard = FastifyRequest<{ Querystring: { unmod?: string }, Params: { boardTag: string } }>;
   fastify.get('/api/v2/board/:boardTag', {
     schema: { params: jsonSchema({ boardTag: boardTagSchema }) },
   }, async (request: ReqBoard, reply) => {
@@ -26,7 +32,6 @@ export const bindBoardsRoutes = (fastify: FastifyInstance, boards: BoardsService
     );
   });
 
-  type ReqBoardThreads = FastifyRequest<{ Querystring: { unmod?: string, offset?: string, limit?: string, thread_size?: string }, Params: { boardTag: string } }>;
   fastify.get('/api/v2/board/:boardTag/threads', {
     schema: { params: jsonSchema({ boardTag: boardTagSchema }), querystring: threadsQuerySchema },
   }, async (request: ReqBoardThreads, reply) => {
@@ -41,7 +46,6 @@ export const bindBoardsRoutes = (fastify: FastifyInstance, boards: BoardsService
     );
   });
 
-  type ReqThread = FastifyRequest<{ Querystring: { unmod?: string }, Params: { postId: string } }>;
   fastify.get('/api/v2/thread/:postId', {
     schema: { params: jsonSchema({ postId: positiveIntString }) },
   }, async (request: ReqThread, reply) => {
@@ -53,7 +57,6 @@ export const bindBoardsRoutes = (fastify: FastifyInstance, boards: BoardsService
     );
   });
 
-  type ReqPostById = FastifyRequest<{ Querystring: { unmod?: string }, Params: { postId: string } }>;
   fastify.get('/api/v2/post/:postId', {
     schema: { params: jsonSchema({ postId: positiveIntString }) },
   }, async (request: ReqPostById, reply) => {
@@ -65,7 +68,6 @@ export const bindBoardsRoutes = (fastify: FastifyInstance, boards: BoardsService
     );
   });
 
-  type ReqFeed = FastifyRequest<{ Querystring: { unmod?: string, offset?: string, limit?: string, thread_size?: string } }>;
   fastify.get('/api/v2/feed', {
     schema: { querystring: threadsQuerySchema },
   }, async (request: ReqFeed, reply) => {

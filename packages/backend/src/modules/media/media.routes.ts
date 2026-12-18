@@ -1,7 +1,8 @@
 import fs from "node:fs";
 import path from "node:path";
-import { FastifyInstance, FastifyRequest } from "fastify";
+import { FastifyInstance } from "fastify";
 import type { MediaService } from "./media.service";
+import type { ReqMedia } from "./media.types";
 
 const MIME_BY_EXT: Record<string, string> = {
   jpg: "image/jpeg",
@@ -23,8 +24,6 @@ const contentTypeForFilename = (filename: string): string => {
 
 /** Thin HTTP layer: validation via MediaService, then streaming with cache headers. */
 export const bindMediaRoutes = (fastify: FastifyInstance, media: MediaService) => {
-  type ReqMedia = FastifyRequest<{ Params: { threadId: string; filename: string } }>;
-
   fastify.get("/api/v2/media/:threadId/:filename", async (request: ReqMedia, reply) => {
     const threadId = Number(request.params.threadId);
     const filename = request.params.filename;

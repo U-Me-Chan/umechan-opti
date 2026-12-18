@@ -1,17 +1,32 @@
-import { FastifyInstance, FastifyRequest, FastifyReply } from "fastify";
+import { FastifyInstance, FastifyReply } from "fastify";
 import { boardTagSchema, jsonSchema, positiveIntString } from "../../core/validation";
 import { CHAT_COOKIE_NAME, getProfileToken } from "./chat.cookies";
 import { chatThreadsQuerySchema, identifyBodySchema } from "./chat.schemas";
 import type { ChatService } from "./chat.service";
+import type {
+  ChatFailure,
+  ReqChatAssignFolder,
+  ReqChatBoardThreads,
+  ReqChatCreateFolder,
+  ReqChatDeleteFolder,
+  ReqChatFolders,
+  ReqChatIdentify,
+  ReqChatMarkAllRead,
+  ReqChatMarkRead,
+  ReqChatOwnPost,
+  ReqChatRenameFolder,
+  ReqChatSetAlias,
+  ReqChatSetHidden,
+  ReqChatThread,
+} from "./chat.types";
 
 /** Maps a failed ChatResult to the pre-refactor { error } body. */
-const sendFailure = (reply: FastifyReply, result: { ok: false; status: number; error: string }) => {
+const sendFailure = (reply: FastifyReply, result: ChatFailure) => {
   reply.status(result.status).send({ error: result.error });
 };
 
 /** Thin HTTP layer: schema validation, request parsing, service calls. */
 export const bindChatRoutes = (fastify: FastifyInstance, chat: ChatService) => {
-  type ReqChatIdentify = FastifyRequest<{ Body: { passphrase?: string } }>;
   fastify.post('/api/v2/chat/identify', {
     schema: { body: identifyBodySchema },
   }, async (request: ReqChatIdentify, reply) => {
@@ -37,7 +52,6 @@ export const bindChatRoutes = (fastify: FastifyInstance, chat: ChatService) => {
     reply.send({ ok: true });
   });
 
-  type ReqChatBoardThreads = FastifyRequest<{ Querystring: { profileToken?: string, offset?: string, limit?: string }, Params: { boardTag: string } }>;
   fastify.get('/api/v2/chat/board/:boardTag/threads', {
     schema: { params: jsonSchema({ boardTag: boardTagSchema }), querystring: chatThreadsQuerySchema },
   }, async (request: ReqChatBoardThreads, reply) => {
@@ -55,7 +69,6 @@ export const bindChatRoutes = (fastify: FastifyInstance, chat: ChatService) => {
     reply.send(result.data);
   });
 
-  type ReqChatThread = FastifyRequest<{ Querystring: { profileToken?: string }, Params: { postId: string } }>;
   fastify.get('/api/v2/chat/thread/:postId', {
     schema: { params: jsonSchema({ postId: positiveIntString }) },
   }, async (request: ReqChatThread, reply) => {
@@ -70,7 +83,6 @@ export const bindChatRoutes = (fastify: FastifyInstance, chat: ChatService) => {
     reply.send({ item: result.data });
   });
 
-  type ReqChatMarkRead = FastifyRequest<{ Body: { profileToken?: string }, Params: { postId: string } }>;
   fastify.post('/api/v2/chat/thread/:postId/read', {
     schema: { params: jsonSchema({ postId: positiveIntString }) },
   }, async (request: ReqChatMarkRead, reply) => {
@@ -85,7 +97,6 @@ export const bindChatRoutes = (fastify: FastifyInstance, chat: ChatService) => {
     reply.send({ ok: true });
   });
 
-  type ReqChatMarkAllRead = FastifyRequest<{ Body: { profileToken?: string }, Params: { boardTag: string } }>;
   fastify.post('/api/v2/chat/board/:boardTag/read_all', {
     schema: { params: jsonSchema({ boardTag: boardTagSchema }) },
   }, async (request: ReqChatMarkAllRead, reply) => {
@@ -100,7 +111,6 @@ export const bindChatRoutes = (fastify: FastifyInstance, chat: ChatService) => {
     reply.send({ ok: true });
   });
 
-  type ReqChatSetHidden = FastifyRequest<{ Body: { profileToken?: string, hidden?: boolean }, Params: { postId: string } }>;
   fastify.post('/api/v2/chat/thread/:postId/hidden', {
     schema: { params: jsonSchema({ postId: positiveIntString }) },
   }, async (request: ReqChatSetHidden, reply) => {
@@ -116,7 +126,6 @@ export const bindChatRoutes = (fastify: FastifyInstance, chat: ChatService) => {
     reply.send({ ok: true });
   });
 
-  type ReqChatSetAlias = FastifyRequest<{ Body: { profileToken?: string, alias?: string | null }, Params: { postId: string } }>;
   fastify.post('/api/v2/chat/thread/:postId/alias', {
     schema: { params: jsonSchema({ postId: positiveIntString }) },
   }, async (request: ReqChatSetAlias, reply) => {
@@ -132,7 +141,6 @@ export const bindChatRoutes = (fastify: FastifyInstance, chat: ChatService) => {
     reply.send({ ok: true });
   });
 
-  type ReqChatFolders = FastifyRequest<{ Querystring: { profileToken?: string }, Params: { boardTag: string } }>;
   fastify.get('/api/v2/chat/board/:boardTag/folders', {
     schema: { params: jsonSchema({ boardTag: boardTagSchema }) },
   }, async (request: ReqChatFolders, reply) => {
@@ -147,7 +155,6 @@ export const bindChatRoutes = (fastify: FastifyInstance, chat: ChatService) => {
     reply.send({ items: result.data });
   });
 
-  type ReqChatCreateFolder = FastifyRequest<{ Body: { profileToken?: string, name?: string }, Params: { boardTag: string } }>;
   fastify.post('/api/v2/chat/board/:boardTag/folders', {
     schema: { params: jsonSchema({ boardTag: boardTagSchema }) },
   }, async (request: ReqChatCreateFolder, reply) => {
@@ -163,7 +170,6 @@ export const bindChatRoutes = (fastify: FastifyInstance, chat: ChatService) => {
     reply.send({ item: result.data });
   });
 
-  type ReqChatRenameFolder = FastifyRequest<{ Body: { profileToken?: string, name?: string }, Params: { folderId: string } }>;
   fastify.put('/api/v2/chat/folder/:folderId', {
     schema: { params: jsonSchema({ folderId: positiveIntString }) },
   }, async (request: ReqChatRenameFolder, reply) => {
@@ -179,7 +185,6 @@ export const bindChatRoutes = (fastify: FastifyInstance, chat: ChatService) => {
     reply.send({ item: result.data });
   });
 
-  type ReqChatDeleteFolder = FastifyRequest<{ Body: { profileToken?: string }, Params: { folderId: string } }>;
   fastify.delete('/api/v2/chat/folder/:folderId', {
     schema: { params: jsonSchema({ folderId: positiveIntString }) },
   }, async (request: ReqChatDeleteFolder, reply) => {
@@ -194,7 +199,6 @@ export const bindChatRoutes = (fastify: FastifyInstance, chat: ChatService) => {
     reply.send({ ok: true });
   });
 
-  type ReqChatAssignFolder = FastifyRequest<{ Body: { profileToken?: string, folderId?: number | null }, Params: { postId: string } }>;
   fastify.post('/api/v2/chat/thread/:postId/folder', {
     schema: { params: jsonSchema({ postId: positiveIntString }) },
   }, async (request: ReqChatAssignFolder, reply) => {
@@ -210,7 +214,6 @@ export const bindChatRoutes = (fastify: FastifyInstance, chat: ChatService) => {
     reply.send({ ok: true });
   });
 
-  type ReqChatOwnPost = FastifyRequest<{ Body: { profileToken?: string, threadId?: number, postId?: number } }>;
   fastify.post('/api/v2/chat/own_post', async (request: ReqChatOwnPost, reply) => {
     const result = await chat.addOwnPost(
       getProfileToken(request, request.body?.profileToken),

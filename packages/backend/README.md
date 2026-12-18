@@ -115,12 +115,13 @@ cp .env.example .env
   - `lifecycle.ts` — хуки `onInit` / `onShutdown` (reverse order);
   - `tokens.ts` — токены зависимостей;
   - `roles.ts` — сценарии запуска (monolith / api / sync loop) и graceful shutdown;
-  - `syncOptions.ts` — делегирование force_sync (syncService или IPC-запрос к primary).
+  - `app.types.ts` — типы слоя приложения (AppModule, Provider, AppLifecycle, флаги, sync-опции).
 - **`modules/<domain>/`** — доменные модули (`health`, `boards`, `chat`,
   `media`, `util`, `sync`). Паттерн: `<domain>.module.ts` — регистрация
   (provide сервисов в контейнер + bind routes), `<domain>.routes.ts` —
   тонкий HTTP-слой, `<domain>.service.ts` — бизнес-логика,
-  `<domain>.schemas.ts` — AJV-схемы. Правила слоёв:
+  `<domain>.schemas.ts` — AJV-схемы, `<domain>.types.ts` — все типы
+  домена. Правила слоёв:
   routes → service → repository; доступ к чужому домену — только через
   его сервис/DI-токен; репозитории приватны для `core/db` и `test-support/`
   не используется в prod-коде (границы слоёв проверяет
@@ -131,9 +132,29 @@ cp .env.example .env
   - `db/` — TypeORM: entities, repositories, migrations, `db.module.ts`, `cli.ts`;
   - `media/` — хранение, хеши и приватность медиа;
   - `serialization/` — сериализация постов для API.
-- **`sources/` + `types/`** — клиент внешнего API (REST) и его DTO-контракты.
-- **`cluster/`** — IPC primary↔workers и sync lock.
+- **`sources/`** — клиент внешнего API (REST); `sources/contracts/` —
+  DTO-контракты Scheoble API (единственная точка импорта: `sources/contracts`).
+- **`cluster/`** — IPC primary↔workers и sync lock; `cluster.types.ts` — типы слоя.
 - **`test-support/`** — хелперы тестов (temp DB, env); запрещён в prod-коде.
+
+### Где живут типы (правило)
+
+У каждого типа ровно одно легальное место:
+
+1. **`core/db/entities/`** — TypeORM-сущности (персистентность);
+2. **`<folder>/<folder>.types.ts`** — всё остальное: HTTP-запросы
+   (`Req*`), query-формы сервисов, результат-типы (`ChatResult`,
+   `MediaResolveResult`), контракты (`SyncSource`, `SyncedMediaItem`,
+   `DbConnection`). Файлы: `modules/<domain>/<domain>.types.ts`,
+   `core/db/db.types.ts`, `core/media/media.types.ts`, `sources/types.ts`,
+   `app/app.types.ts`, `cluster/cluster.types.ts`, `modules/sync/sync.types.ts`;
+3. **`sources/contracts/`** — wire-форматы внешнего API.
+
+Файлы с логикой (`*.routes.ts`, `*.service.ts`) типы **не объявляют и не
+экспортируют** — только импортируют из `<domain>.types.ts`. Проверка
+встроена в `scripts/check-boundaries.mjs` (правило `types-have-a-home`):
+lint падает, если в routes/service появляется `type`/`interface` или если
+возродит старая папка `src/types/`.
 
 Замечания:
 - Ошибки чат-ручек отвечают в форме `{ error }` (не глобальный

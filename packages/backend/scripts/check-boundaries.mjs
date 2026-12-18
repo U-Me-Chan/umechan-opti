@@ -12,10 +12,14 @@
  *     does not contain the "core/db/repositories/" segment, so they pass.
  *  2. test-support-is-tests-only: production code (non-*.test.ts) must
  *     never import from test-support/.
+ *  3. types-have-a-home: type declarations must live in *.types.ts files
+ *     (or core/db/entities). Routes and services must not declare or
+ *     export types; src/types/ must not exist (contracts live in
+ *     sources/contracts/).
  *
  * Usage: node scripts/check-boundaries.mjs  (exit 1 on violations)
  */
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -65,6 +69,36 @@ for (const file of walk(srcDir)) {
         violations.push(`${rel}: restricted import "${specifier}"\n    rule: ${rule.name}\n    ${rule.message}`);
       }
     }
+  }
+}
+
+/** Rule 3: type declarations must live in *.types.ts / entities files. */
+// No type/interface declarations in routes or services at all — they
+// import everything from the module's *.types.ts file.
+const LOGIC_TYPE_DECL_RE = /^\s*(?:export\s+)?(?:declare\s+)?(?:type|interface)\s+[A-Z]/m;
+const TYPES_MSG =
+  "Types must live in a *.types.ts file (or core/db/entities). Move the declaration out of this logic file.";
+if (existsSync(path.join(srcDir, "types"))) {
+  violations.push(
+    `src/types/: legacy directory\n    rule: types-have-a-home\n    Upstream API contracts live in sources/contracts/; delete src/types/.`,
+  );
+}
+for (const file of walk(srcDir)) {
+  const rel = path.relative(packageRoot, file).split(path.sep).join("/");
+  const base = path.basename(file);
+  const isTypesFile = base.endsWith(".types.ts") || base.endsWith(".d.ts");
+  const isEntities = rel.includes("core/db/entities/");
+  if (isTypesFile || isEntities) continue;
+  const isRoute = base.endsWith(".routes.ts");
+  const isService = /service/i.test(base) && !base.endsWith(".test.ts");
+  if (!isRoute && !isService) continue;
+  const source = readFileSync(file, "utf8");
+  const lineNo = source.split("\n").findIndex((l) => LOGIC_TYPE_DECL_RE.test(l));
+  if (lineNo !== -1) {
+    const what = "declare types";
+    violations.push(
+      `${rel}:${lineNo + 1}: ${what}\n    rule: types-have-a-home\n    ${TYPES_MSG}`,
+    );
   }
 }
 

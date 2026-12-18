@@ -1,23 +1,13 @@
-import type { DbConnection } from "../../core/db/connection";
 import { serializePost, serializePosts } from "../../core/serialization/post";
-
-type ApiQueries = DbConnection["apis"];
-type ChatRepository = DbConnection["chat"];
-
-export type BoardsListQuery = { unmod: boolean; profileToken: string };
-export type BoardQuery = { unmod: boolean; boardTag: string };
-export type BoardThreadsQuery = BoardQuery & {
-  offset?: number;
-  limit?: number;
-  threadSize?: number;
-};
-export type PostByIdQuery = { unmod: boolean; postId: number };
-export type FeedQuery = {
-  unmod: boolean;
-  offset?: number;
-  limit?: number;
-  threadSize?: number;
-};
+import type {
+  ApiQueries,
+  BoardQuery,
+  BoardThreadsQuery,
+  BoardsListQuery,
+  ChatRepository,
+  FeedQuery,
+  PostByIdQuery,
+} from "./boards.types";
 
 /**
  * Public read side: boards list, board lookup, board threads, single

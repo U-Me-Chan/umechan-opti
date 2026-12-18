@@ -1,25 +1,11 @@
-import type { DbConnection } from "../../core/db/connection";
 import { serializeMedia, serializePost } from "../../core/serialization/post";
 import { IdentifyRateLimiter } from "./identifyRateLimiter";
-
-type ChatRepository = DbConnection["chat"];
-type BoardsRepository = DbConnection["boards"];
-
-/**
- * Result of a chat operation. Failures carry the exact HTTP status and
- * message so routes can reproduce the pre-refactor response bodies
- * ({ error: string }) byte-for-byte.
- */
-export type ChatResult<T> =
-  | { ok: true; data: T }
-  | { ok: false; status: 400 | 401 | 404 | 429; error: string };
-
-export type ChatBoardThreadsPayload = {
-  items: unknown[];
-  hiddenItems: unknown[];
-  count: number;
-  folders: Array<{ id: number; name: string; boardId: number }>;
-};
+import type {
+  BoardsRepository,
+  ChatBoardThreadsPayload,
+  ChatRepository,
+  ChatResult,
+} from "./chat.types";
 
 /**
  * Chat domain: profile identification (rate-limited), session check,

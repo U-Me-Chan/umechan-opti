@@ -1,7 +1,6 @@
-import type { DbConnection } from "../../core/db/connection";
+import type { DbConnection } from "../../core/db/db.types";
 import type { SyncSource } from "../../sources";
-import type { ResponseBoard } from "../../types/responseBoardsList";
-import type { ResponsePost } from "../../types/responseThreadsList";
+import type { ResponsePost } from "../../sources/contracts";
 import { fetchEntitiesFromApiBaseLimit, fetchEntitiesMaxParallelJobs } from "../../core/config";
 import { logger } from "../../core/logger";
 import { parallelExecutor, parallelForEach } from "../../core/utils/parallelExecutor";
@@ -84,10 +83,7 @@ export const getFullThreads = async (source: SyncSource) => {
   return { fullThreads, boards };
 };
 
-export type GetFullThreadsV2Handlers = {
-  onBoards: (boards: ResponseBoard[]) => Promise<void>;
-  onFullThread: (thread: ResponsePost) => Promise<void>;
-};
+import type { GetFullThreadsV2Handlers } from "./sync.types";
 
 /**
  * Same fetch sequence as {@link getFullThreads}, but persists incrementally:

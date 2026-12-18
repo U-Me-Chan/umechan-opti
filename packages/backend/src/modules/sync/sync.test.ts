@@ -1,7 +1,6 @@
 import { initTestDb, makeBoard, makePost, seedBoards, seedPosts, type TestDb } from "../../test-support/db";
 import type { SyncSource } from "../../sources/types";
-import type { ResponseBoard } from "../../types/responseBoardsList";
-import type { ResponsePost } from "../../types/responseThreadsList";
+import type { ResponseBoard, ResponsePost } from "../../sources/contracts";
 import { getFullThreads, getFullThreadsV2 } from "./getFullThreads";
 import { createSyncService } from "./createSyncService";
 import { processBoards } from "./processors/processBoards";

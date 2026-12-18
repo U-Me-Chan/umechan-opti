@@ -1,5 +1,5 @@
-import type { ResponsePost } from "../../../types/responseThreadsList";
-import { MediaType } from "@umechan/shared";
+import type { ResponsePost } from "../../../sources/contracts";
+import type { SyncedMediaInput } from "../db.types";
 import { DataSource, In } from "typeorm";
 import { Media } from "../entities/Media";
 import { Post } from "../entities/Post";
@@ -37,18 +37,6 @@ const postRowFromResponse = (post: ResponsePost) => ({
   updatedAt: post.updated_at,
   ...stickyBlockedFromResponse(post),
 });
-
-export type SyncedMediaInput = {
-  postId: number;
-  mediaType: MediaType;
-  link: string | null;
-  preview: string | null;
-  localPath?: string | null;
-  localPreviewPath?: string | null;
-  contentSha256?: string | null;
-  previewSha256?: string | null;
-  existingSyncId?: string;
-};
 
 export const dbModelPosts = (dataSource: DataSource) => ({
   getExistingIds: async (ids: number[]) => {

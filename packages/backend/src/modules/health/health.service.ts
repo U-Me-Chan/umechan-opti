@@ -1,6 +1,5 @@
 import type { DataSource } from "typeorm";
-
-export type HealthCheckResult = { ok: true; db: "up" } | { ok: false; db: "down" };
+import type { HealthCheckResult } from "./health.types";
 
 /** Liveness/readiness check: reports database connectivity. */
 export class HealthService {

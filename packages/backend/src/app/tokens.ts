@@ -25,5 +25,3 @@ export const Tokens = {
   /** modules/health */
   HealthService: "HealthService",
 } as const;
-
-export type TokenName = (typeof Tokens)[keyof typeof Tokens];

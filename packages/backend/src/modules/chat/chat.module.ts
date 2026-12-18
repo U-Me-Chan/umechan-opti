@@ -1,12 +1,9 @@
 import type { FastifyInstance } from "fastify";
 import type { Container } from "../../app/container";
 import { Tokens } from "../../app/tokens";
-import type { DbConnection } from "../../core/db/connection";
 import { ChatService } from "./chat.service";
 import { bindChatRoutes } from "./chat.routes";
-
-type ChatRepository = DbConnection["chat"];
-type BoardsRepository = DbConnection["boards"];
+import type { BoardsRepository, ChatRepository } from "./chat.types";
 
 /**
  * Chat module: provides ChatService (chat repo + boards repo for tag

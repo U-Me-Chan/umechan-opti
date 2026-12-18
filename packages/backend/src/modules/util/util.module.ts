@@ -1,7 +1,7 @@
 import type { FastifyInstance } from "fastify";
 import type { Container } from "../../app/container";
 import { Tokens } from "../../app/tokens";
-import type { ApiServerSyncOptions } from "../../app/syncOptions";
+import type { ApiServerSyncOptions } from "../../app/app.types";
 import { MetricsService } from "./metrics.service";
 import { bindUtilRoutes } from "./util.routes";
 
