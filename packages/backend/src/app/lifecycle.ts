@@ -1,6 +1,24 @@
 import { logger } from "@/core/logger";
 import type { AppLifecycle } from "./app.types";
 
+/**
+ * Registers SIGTERM/SIGINT handlers that run `onShutdown` once and then exit.
+ * Idempotent: repeated signals are ignored.
+ */
+export const registerShutdown = (onShutdown: () => Promise<void> | void) => {
+  let shuttingDown = false;
+  const handle = (signal: string) => {
+    if (shuttingDown) return;
+    shuttingDown = true;
+    logger.info(`Received ${signal}, shutting down...`);
+    Promise.resolve(onShutdown())
+      .catch((err) => logger.error(`Error during shutdown: ${err}`))
+      .finally(() => process.exit(0));
+  };
+  process.on("SIGTERM", () => handle("SIGTERM"));
+  process.on("SIGINT", () => handle("SIGINT"));
+};
+
 export class LifecycleRegistry {
   private readonly members: AppLifecycle[] = [];
 

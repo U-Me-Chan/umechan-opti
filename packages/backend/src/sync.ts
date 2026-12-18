@@ -1,5 +1,5 @@
 import "reflect-metadata";
-import { bootstrapSync, parseSyncFlags } from "@/app/bootstrap";
+import { bootstrapSync, parseSyncFlags } from "@/app/sync.app.module";
 import { ensureDatabaseUrl, printHelpIfRequested, versionLine } from "@/app/entrypoint";
 import { logger } from "@/core/logger";
 
@@ -8,8 +8,8 @@ import { logger } from "@/core/logger";
  *
  * Owns the full sync loop (initial + periodic) and the force_sync IPC
  * server the REST API process talks to over a Unix domain socket (src/ipc/).
- * All upstream-API writes go through this process. See src/app/bootstrap.ts
- * for the full startup story.
+ * All upstream-API writes go through this process. See the startup-story
+ * map in src/app/api.app.module.ts.
  */
 
 ensureDatabaseUrl();

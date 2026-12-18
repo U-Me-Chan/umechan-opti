@@ -1,5 +1,5 @@
 import "reflect-metadata";
-import { bootstrapApi } from "@/app/bootstrap";
+import { bootstrapApi } from "@/app/api.app.module";
 import { ensureDatabaseUrl, printHelpIfRequested, versionLine } from "@/app/entrypoint";
 import { logger } from "@/core/logger";
 
@@ -8,8 +8,8 @@ import { logger } from "@/core/logger";
  *
  * Serves HTTP only; all database writes from the upstream API live in the
  * sync process (src/sync.ts). force_sync requests are delegated to it over
- * a Unix domain socket (src/ipc/). See src/app/bootstrap.ts for the full
- * startup story.
+ * a Unix domain socket (src/ipc/). See src/app/api.app.module.ts for the
+ * full startup story.
  */
 
 ensureDatabaseUrl();

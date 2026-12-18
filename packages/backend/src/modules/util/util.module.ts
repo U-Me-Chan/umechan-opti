@@ -7,7 +7,7 @@ import { bindUtilRoutes } from "./util.routes";
 
 /**
  * Util module: force-sync + load average endpoints and the /metrics gauge.
- * Sync delegation comes from the composition root (app.module options).
+ * Sync delegation comes from the composition root (api.app.module options).
  */
 export const registerUtilModule = (
   fastify: FastifyInstance,

@@ -1,7 +1,5 @@
 import { createDbConnection } from "@/core/db/connection";
 import {
-  apiDefaultListenHost,
-  apiDefaultListenPort,
   fullSyncIntervalSeconds,
   pissykakaApi,
   syncSocketPath,
@@ -13,67 +11,23 @@ import { createSyncLock } from "@/core/utils/syncLock";
 import { createSyncService } from "@/modules/sync";
 import type { CreateSyncServiceReturn } from "@/modules/sync";
 import type { SyncLock } from "@/core/utils/syncLock";
-import { requestForceSync } from "@/ipc/client";
 import { startForceSyncServer } from "@/ipc/server";
-import { buildApp } from "./app.module";
-import type { AppFlags, AppModule } from "./app.types";
+import { registerShutdown } from "./lifecycle";
+import type { AppFlags } from "./app.types";
 
 /**
- * Startup scenarios — the whole story in one place.
+ * Composition root of the sync process (process 2 of 2).
  *
- * The backend runs as TWO independent processes sharing one SQLite
- * database; they talk over a Unix domain socket (src/ipc/):
- *
- * api (src/api.ts → bootstrapApi):
- *   guard DATABASE_URL → buildApp → startListen → wireShutdown
- *   Serves REST only. force_sync requests are delegated to the sync
- *   process over the IPC socket (never blocks the event loop with sync).
- *
- * sync (src/sync.ts → bootstrapSync):
- *   guard DATABASE_URL → openDatabase (migrations) → createSyncService
- *   → startForceSyncServer → runSyncLoop (initial + periodic full sync)
- *   Owns ALL database writes from the upstream API.
- *
- * Migration policy: both entries auto-migrate on first DB open (TypeORM
- * migrations are idempotent and lock-guarded); `pnpm run migrate` and the
- * Docker init service run them explicitly. SKIP_MIGRATIONS=1 disables
- * auto-migration (consumed via core/config).
+ * Owns the full sync loop (initial + periodic) and the force_sync IPC
+ * server the REST API process talks to over a Unix domain socket
+ * (src/ipc/). All upstream-API writes go through this process. See the
+ * startup-story map in api.app.module.ts.
  */
 
-/**
- * Registers SIGTERM/SIGINT handlers that run `onShutdown` once and then exit.
- * Idempotent: repeated signals are ignored.
- */
-const registerShutdown = (onShutdown: () => Promise<void> | void) => {
-  let shuttingDown = false;
-  const handle = (signal: string) => {
-    if (shuttingDown) return;
-    shuttingDown = true;
-    logger.info(`Received ${signal}, shutting down...`);
-    Promise.resolve(onShutdown())
-      .catch((err) => logger.error(`Error during shutdown: ${err}`))
-      .finally(() => process.exit(0));
-  };
-  process.on("SIGTERM", () => handle("SIGTERM"));
-  process.on("SIGINT", () => handle("SIGINT"));
-};
-
+/** CLI flags of the sync process. */
 export const parseSyncFlags = (): AppFlags => ({
   noFullSync: process.argv.includes("--no-full-sync"),
 });
-
-export const bootstrapApi = async (): Promise<void> => {
-  const app: AppModule = await buildApp({
-    listenPort: apiDefaultListenPort,
-    listenHost: apiDefaultListenHost,
-    sync: { requestForceSync },
-  });
-  await app.startListen();
-  // Graceful shutdown: stop accepting requests, then exit.
-  registerShutdown(async () => {
-    await app.shutdown();
-  });
-};
 
 /**
  * Initial full sync, then a periodic one every `fullSyncIntervalSeconds`.
@@ -119,6 +73,7 @@ export const runSyncLoop = async (
   }
 };
 
+/** Assemble the sync process and keep it running until a shutdown signal. */
 export const bootstrapSync = async (flags: AppFlags): Promise<void> => {
   // Step 1: open the database (runs pending migrations unless SKIP_MIGRATIONS=1).
   await createDbConnection();
