@@ -8,7 +8,7 @@
  *
  *  1. repositories-are-private-to-core-db: nothing outside core/db may
  *     import core/db/repositories/* (resolve repositories via DI tokens,
- *     Tokens.*Repo). Imports inside core/db use "./repositories/x", which
+ *     DITokens.*Repo). Imports inside core/db use "./repositories/x", which
  *     does not contain the "core/db/repositories/" segment, so they pass.
  *     Tests (test/) are outside src/ and may use repositories directly.
  *  2. types-have-a-home: type declarations must live in *.types.ts files
@@ -34,7 +34,7 @@ const rules = [
     name: "repositories-are-private-to-core-db",
     pattern: /(^|\/)core\/db\/repositories\//,
     message:
-      "Repositories are private to core/db. Resolve them via DI tokens (Tokens.*Repo) instead of importing directly.",
+      "Repositories are private to core/db. Resolve them via DI tokens (DITokens.*Repo) instead of importing directly.",
     applies: () => true,
   },
 ];
