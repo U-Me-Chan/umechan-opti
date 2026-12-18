@@ -10,6 +10,7 @@ import { Layout } from "@/components/layout/Layout/Layout";
 import { CreateThread } from "@/components/common/CreateThread/CreateThread";
 import { makeMediaMap } from "@/utils/makeMediaMap";
 import { ImagesOnPageWrapper } from "@/components/providers";
+import { notFound } from "next/navigation";
 
 type BoardPageProps = WithPagination & {
   params: Promise<{
@@ -22,6 +23,11 @@ export default async function BoardPage(props: BoardPageProps) {
   const params = await props.params;
   const boardTag = params.board_tag;
   const board = await epdsApi.board(boardTag, searchParams.unmod);
+  // Unknown board (or hidden by moderation): the API answers 200 {item:null};
+  // without this guard the page would crash with a 500.
+  if (board.item === null) {
+    notFound();
+  }
   const threads = await epdsApi.threadsList(
     boardTag,
     searchParams.offset !== undefined ? Number(searchParams.offset) : undefined,

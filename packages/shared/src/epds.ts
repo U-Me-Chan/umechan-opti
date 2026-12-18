@@ -1,7 +1,9 @@
-export type EpdsResponseBoard = { item: EpdsBoard };
+// The backend answers 200 with { item: null } when the board/thread does not
+// exist (moderated filters also hide private boards), so item is nullable.
+export type EpdsResponseBoard = { item: EpdsBoard | null };
 export type EpdsResponseBoards = { items: EpdsBoard[] };
 export type EpdsResponseBoardThreads = { items: EpdsPost[]; count: number };
-export type EpdsResponseThread = { item: EpdsPost };
+export type EpdsResponseThread = { item: EpdsPost | null };
 export type EpdsResponseFeed = { items: EpdsPost[]; count: number };
 export type EpdsResponsePostById = { item: EpdsPost };
 export type EpdsResponseChatIdentify = { profileToken: string; ok: boolean };

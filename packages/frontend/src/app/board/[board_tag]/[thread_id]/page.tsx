@@ -6,6 +6,7 @@ import { Layout } from "@/components/layout/Layout/Layout";
 import { WithPagination } from "@umechan/shared";
 import { makeMediaMap } from "@/utils/makeMediaMap";
 import { ImagesOnPageWrapper } from "@/components/providers";
+import { notFound } from "next/navigation";
 
 type ThreadPageProps = WithPagination & {
   params: Promise<{
@@ -18,6 +19,11 @@ export default async function ThreadPage(props: ThreadPageProps) {
   const params = await props.params;
   const threadId = params.thread_id;
   const thread = await epdsApi.threadWithReplies(Number(threadId), searchParams.unmod);
+  // Unknown thread (or hidden by moderation): the API answers 200 {item:null};
+  // without this guard the page would crash with a 500.
+  if (thread.item === null) {
+    notFound();
+  }
   const imagesMap = makeMediaMap([thread.item]);
 
   return (
