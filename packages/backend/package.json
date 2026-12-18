@@ -1,14 +1,18 @@
 {
   "name": "epds",
   "version": "0.0.1",
+  "engines": {
+    "node": ">=22 <23"
+  },
   "main": "index.js",
   "scripts": {
     "build": "tsc && node scripts/rewrite-aliases.mjs",
     "rewrite": "node scripts/rewrite-aliases.mjs",
-    "lint": "eslint \"src/**/*.ts\" && node scripts/check-boundaries.mjs",
+    "lint": "eslint \"src/**/*.ts\" \"test/**/*.ts\" && node scripts/check-boundaries.mjs",
     "start": "tsc && node scripts/rewrite-aliases.mjs && node --env-file=.env dist/src/main.js",
     "start:cluster": "tsc && node scripts/rewrite-aliases.mjs && node --env-file=.env dist/src/cluster.js",
     "start:no-full-sync": "tsc && node scripts/rewrite-aliases.mjs && node --env-file=.env dist/src/main.js --no-full-sync",
+    "pretest": "rm -rf dist",
     "test": "tsc && node scripts/rewrite-aliases.mjs && node --env-file=.env --test \"./dist/test/**/*.test.js\" \"./scripts/*.test.mjs\"",
     "migrate": "tsc && node scripts/rewrite-aliases.mjs && node --env-file=.env dist/src/core/db/cli.js migrate",
     "migration:generate": "tsc && node scripts/rewrite-aliases.mjs && typeorm-ts-node-commonjs migration:generate -d dist/src/core/db/dataSource.js",

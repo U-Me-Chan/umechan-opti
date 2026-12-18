@@ -1,6 +1,9 @@
 {
   "name": "umechan-opti",
   "version": "0.1.0",
+  "engines": {
+    "node": ">=22 <23"
+  },
   "private": true,
   "scripts": {
     "dev": "nodemon --watch ../shared/dist -e js,json --delay 2 --exec \"next dev -p 3040\"",

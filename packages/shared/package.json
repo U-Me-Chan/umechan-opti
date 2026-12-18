@@ -1,6 +1,7 @@
 {
   "name": "@umechan/shared",
   "version": "0.0.1",
+  "engines": { "node": ">=22 <23" },
   "private": false,
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
