@@ -22,6 +22,8 @@ export const Tokens = {
   MetricsService: "MetricsService",
   /** modules/sync */
   SyncService: "SyncService",
+  /** modules/health */
+  HealthService: "HealthService",
 } as const;
 
 export type TokenName = (typeof Tokens)[keyof typeof Tokens];

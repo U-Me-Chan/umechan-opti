@@ -5,7 +5,7 @@ import { registerDbModule } from "../core/db/db.module";
 import type { DbConnection } from "../core/db/connection";
 import { logger } from "../core/logger";
 import { bindBoardsRoutes } from "../api/routes/boards";
-import { bindHealthRoutes } from "../api/routes/health";
+import { registerHealthModule } from "../modules/health/health.module";
 import { bindMediaRoutes } from "../api/routes/media";
 import { bindUtilRoutes } from "../api/routes/util";
 import type { ApiServerSyncOptions } from "../api/syncOptions";
@@ -80,7 +80,7 @@ export const buildApp = async (opts: AppModuleOptions): Promise<AppModule> => {
   bindUtilRoutes(fastify, opts.sync ?? {});
   logger.info("Util routes binded");
 
-  bindHealthRoutes(fastify, { db });
+  await registerHealthModule(fastify, container);
   logger.info("Health routes binded");
 
   const startListen = async () => {
