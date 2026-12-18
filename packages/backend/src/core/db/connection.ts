@@ -1,3 +1,4 @@
+import { skipMigrations } from "@/core/config";
 import { AppDataSource } from "./dataSource";
 import { runMigrations } from "./runMigrations";
 import { dbModelApis } from "./repositories/apis";
@@ -10,7 +11,7 @@ import { dbModelChat } from "./repositories/chat";
 export const createDbConnection = async () => {
   if (!AppDataSource.isInitialized) {
     await AppDataSource.initialize();
-    if (process.env.SKIP_MIGRATIONS !== "1") {
+    if (!skipMigrations) {
       await runMigrations();
     }
     await AppDataSource.query("PRAGMA optimize");

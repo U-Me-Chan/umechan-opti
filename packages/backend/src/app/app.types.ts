@@ -1,5 +1,4 @@
 import type { FastifyInstance } from "fastify";
-import type { CreateSyncServiceReturn } from "@/modules/sync";
 import type { Container } from "@/core/di/container";
 import type { LifecycleRegistry } from "./lifecycle";
 
@@ -14,15 +13,15 @@ export interface AppLifecycle {
   onShutdown?(): void | Promise<void>;
 }
 
+/** force_sync delegation to the sync process; omit when sync is unavailable. */
 export type ApiServerSyncOptions = {
-  syncService?: CreateSyncServiceReturn;
   requestForceSync?: (threadId: number) => Promise<void>;
 };
 
 export type AppModuleOptions = {
   listenPort: number;
   listenHost: string;
-  /** Sync service / force-sync delegation; omit for API-only workers. */
+  /** force_sync delegation to the sync process (UDS IPC); omit if unreachable. */
   sync?: ApiServerSyncOptions;
 };
 
@@ -37,5 +36,4 @@ export type AppModule = {
 
 export type AppFlags = {
   noFullSync: boolean;
-  noApiServer: boolean;
 };

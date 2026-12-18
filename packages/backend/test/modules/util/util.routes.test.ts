@@ -2,25 +2,22 @@ import "@test/support/env";
 import createFastify, { type FastifyInstance } from "fastify";
 import { bindUtilRoutes } from "@/modules/util/util.routes";
 import { MetricsService } from "@/modules/util/metrics.service";
-import { ForceSyncBusyError } from "@/cluster/ipc";
-import type { CreateSyncServiceReturn } from "@/modules/sync";
+import { ForceSyncBusyError, ForceSyncUnavailableError } from "@/ipc/client";
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
 
 describe("util routes", () => {
-  describe("force_sync with syncService", () => {
+  describe("force_sync via requestForceSync", () => {
     let fastify: FastifyInstance;
-    const partialCalls: number[] = [];
-    const syncService = {
-      updateAll: async () => undefined,
-      updatePartial: async (threadId: number) => {
-        partialCalls.push(threadId);
-      },
-    } as CreateSyncServiceReturn;
+    const delegated: number[] = [];
 
     before(async () => {
       fastify = createFastify();
-      bindUtilRoutes(fastify, { syncService }, new MetricsService());
+      bindUtilRoutes(fastify, {
+        requestForceSync: async (threadId) => {
+          delegated.push(threadId);
+        },
+      }, new MetricsService());
       await fastify.ready();
     });
 
@@ -28,7 +25,7 @@ describe("util routes", () => {
       await fastify.close();
     });
 
-    it("calls updatePartial for a valid thread id", async () => {
+    it("delegates to requestForceSync for a valid thread id", async () => {
       const res = await fastify.inject({
         method: "POST",
         url: "/api/v2/util/force_sync",
@@ -36,7 +33,7 @@ describe("util routes", () => {
       });
       assert.equal(res.statusCode, 200);
       assert.equal((res.json() as { ok: boolean }).ok, true);
-      assert.deepEqual(partialCalls, [42]);
+      assert.deepEqual(delegated, [42]);
     });
 
     it("accepts string thread ids", async () => {
@@ -46,7 +43,7 @@ describe("util routes", () => {
         payload: { thread_id: "77" },
       });
       assert.equal(res.statusCode, 200);
-      assert.deepEqual(partialCalls, [42, 77]);
+      assert.deepEqual(delegated, [42, 77]);
     });
 
     it("skips sync for empty or invalid thread ids", async () => {
@@ -64,18 +61,15 @@ describe("util routes", () => {
         payload: { thread_id: "abc" },
       });
       assert.equal(invalid.statusCode, 200);
-      assert.deepEqual(partialCalls, [42, 77]);
+      assert.deepEqual(delegated, [42, 77]);
     });
 
-    it("returns 500 when sync fails", async () => {
+    it("returns 500 when the sync process reports an error", async () => {
       const failing = createFastify();
       bindUtilRoutes(failing, {
-        syncService: {
-          updateAll: async () => undefined,
-          updatePartial: async () => {
-            throw new Error("sync exploded");
-          },
-        } as CreateSyncServiceReturn,
+        requestForceSync: async () => {
+          throw new Error("sync exploded");
+        },
       }, new MetricsService());
       await failing.ready();
 
@@ -125,7 +119,28 @@ describe("util routes", () => {
       await fastify.close();
     });
 
-    it("returns 503 with Retry-After when the primary reports busy", async () => {
+    it("returns 503 when the sync process is unreachable", async () => {
+      const fastify = createFastify();
+      bindUtilRoutes(fastify, {
+        requestForceSync: async () => {
+          throw new ForceSyncUnavailableError("ECONNREFUSED");
+        },
+      }, new MetricsService());
+      await fastify.ready();
+
+      const res = await fastify.inject({
+        method: "POST",
+        url: "/api/v2/util/force_sync",
+        payload: { thread_id: 9 },
+      });
+      assert.equal(res.statusCode, 503);
+      const body = res.json<{ ok: boolean; error: string }>();
+      assert.equal(body.ok, false);
+      assert.equal(body.error, "sync is not available");
+      await fastify.close();
+    });
+
+    it("returns 503 with Retry-After when the sync process reports busy", async () => {
       const fastify = createFastify();
       bindUtilRoutes(fastify, {
         requestForceSync: async () => {

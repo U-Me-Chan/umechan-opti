@@ -56,7 +56,7 @@ export const AppDataSource = new DataSource({
     // NOTE: better-sqlite3 happens to enable foreign_keys by default, but raw SQLite
     // does not — set it explicitly so onDelete rules never depend on driver defaults.
     db.pragma("foreign_keys = ON");
-    // Busy handling for multi-process (cluster) access is provided by the
+    // Busy handling for multi-process (api + sync processes) access is provided by the
     // driver-level `timeout: 5000` option above; this pragma makes it explicit.
     db.pragma("busy_timeout = 5000");
   },

@@ -22,6 +22,16 @@ export const getApiPublicBaseUrl = (): string =>
 /** @deprecated use getApiPublicBaseUrl() */
 export const apiPublicBaseUrl = getApiPublicBaseUrl();
 
+/**
+ * Unix domain socket for force_sync IPC between the API process (src/api.ts)
+ * and the sync process (src/sync.ts). Set SYNC_IPC_SOCKET explicitly when
+ * the two processes do not share /tmp (e.g. separate Docker containers).
+ */
+export const syncSocketPath = process.env.SYNC_IPC_SOCKET || "/tmp/epds-sync.sock";
+
+/** Single source of truth for SKIP_MIGRATIONS (consumed by core/db/connection.ts). */
+export const skipMigrations = process.env.SKIP_MIGRATIONS === "1";
+
 export const getMediaDownloadTimeoutMs = (): number =>
   Number(process.env.MEDIA_DOWNLOAD_TIMEOUT_MS) || 30_000;
 export const getMediaDownloadRetryDelayMs = (): number =>

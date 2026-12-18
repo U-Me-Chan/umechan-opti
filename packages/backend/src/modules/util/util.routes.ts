@@ -1,6 +1,6 @@
 import { FastifyInstance } from "fastify";
 import type { ApiServerSyncOptions } from "@/app/app.types";
-import { ForceSyncBusyError } from "@/cluster/ipc";
+import { ForceSyncBusyError, ForceSyncUnavailableError } from "@/ipc/client";
 import { logger } from "@/core/logger";
 import os from "node:os";
 import type { MetricsService } from "./metrics.service";
@@ -11,7 +11,7 @@ export const bindUtilRoutes = (
   sync: ApiServerSyncOptions,
   metrics: MetricsService,
 ) => {
-  const { syncService, requestForceSync } = sync;
+  const { requestForceSync } = sync;
 
   fastify.post('/api/v2/util/force_sync', async (request: ReqForceSync, reply) => {
     const raw = request.body?.thread_id;
@@ -23,9 +23,7 @@ export const bindUtilRoutes = (
           : Number(raw);
     try {
       if (Number.isFinite(threadId) && threadId > 0) {
-        if (syncService) {
-          await syncService.updatePartial(threadId);
-        } else if (requestForceSync) {
+        if (requestForceSync) {
           await requestForceSync(threadId);
         } else {
           reply.code(503).send({ ok: false, error: "sync is not available" });
@@ -35,10 +33,15 @@ export const bindUtilRoutes = (
       reply.send({ ok: true });
     } catch (err) {
       if (err instanceof ForceSyncBusyError) {
-        // Primary is mid-full-sync: answer honestly instead of 500.
+        // Sync process is mid-full-sync: answer honestly instead of 500.
         reply.code(503);
         reply.header("Retry-After", "60");
         reply.send({ ok: false, error: "primary busy" });
+        return;
+      }
+      if (err instanceof ForceSyncUnavailableError) {
+        // Sync process is down or not listening yet.
+        reply.code(503).send({ ok: false, error: "sync is not available" });
         return;
       }
       logger.error(err);
