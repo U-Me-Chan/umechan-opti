@@ -3,7 +3,7 @@ import type { ApiTemplate } from "../types/apiTemplate";
 import type { ResponseBoardsList } from "../types/responseBoardsList";
 import type { ResponseThreadsList } from "../types/responseThreadsList";
 import type { ResponseThreadPostsList } from "../types/responseThreadPostsList";
-import { fetchEntitiesFromApiBaseLimit, ignoredBoardTags } from "../utils/config";
+import { fetchEntitiesFromApiBaseLimit, ignoredBoardTags } from "../core/config";
 import type { SyncSource } from "./types";
 
 export type CreateRestSourceParams = {

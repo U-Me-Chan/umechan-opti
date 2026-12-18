@@ -8,8 +8,8 @@ import {
 } from "./cluster/ipc";
 import { createSyncLock } from "./cluster/syncLock";
 import { createSyncService } from "./sync";
-import { pissykakaApi } from "./utils/config";
-import { logger } from "./utils/logger";
+import { pissykakaApi } from "./core/config";
+import { logger } from "./core/logger";
 
 if (!process.env.DATABASE_URL) {
   console.error("DATABASE_URL environment variable is required!");

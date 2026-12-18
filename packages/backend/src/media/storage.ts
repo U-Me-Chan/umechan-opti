@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import { getMediaDataDir } from "../utils/config";
+import { getMediaDataDir } from "../core/config";
 
 const MEDIA_DATA_PREFIX = "media-data";
 

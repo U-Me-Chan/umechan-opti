@@ -1,6 +1,6 @@
 import { createDbConnection } from "../db/connection";
 import { createRestSource } from "../sources";
-import { logger } from "../utils/logger";
+import { logger } from "../core/logger";
 import { getFullThreads, getFullThreadsV2 } from "./getFullThreads";
 import { processBoards } from "./processors/processBoards";
 import { processPosts } from "./processors/processPosts";

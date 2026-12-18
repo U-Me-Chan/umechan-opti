@@ -1,7 +1,7 @@
 import type { DbConnection } from "../../db/connection";
 import type { ResponseBoard } from "../../types/responseBoardsList";
-import { logger } from "../../utils/logger";
-import { measureTime } from "../../utils/measureTime";
+import { logger } from "../../core/logger";
+import { measureTime } from "../../core/utils/measureTime";
 
 export const processBoards = async (boards: ResponseBoard[], db: DbConnection) => {
   measureTime("db check boards", "start");

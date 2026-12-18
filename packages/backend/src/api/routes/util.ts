@@ -1,6 +1,6 @@
 import { FastifyInstance, FastifyRequest } from "fastify";
 import type { ApiServerSyncOptions } from "../syncOptions";
-import { logger } from "../../utils/logger";
+import { logger } from "../../core/logger";
 import os from "node:os";
 
 export const bindUtilRoutes = (fastify: FastifyInstance, sync: ApiServerSyncOptions = {}) => {

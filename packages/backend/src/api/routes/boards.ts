@@ -1,20 +1,12 @@
 import { FastifyInstance, FastifyRequest } from "fastify";
 import type { DbConnection } from "../../db/connection";
+import { jsonSchema, nonNegativeIntString, positiveIntString } from "../../core/validation";
 import { serializeMedia, serializePost, serializePosts } from "../serializers/post";
 
 const CHAT_COOKIE_NAME = "umechan_chat_profile";
 const identifyRateLimit = new Map<string, number[]>();
 
-/**
- * Zero-dep input validation schemas (Fastify built-in AJV).
- * Querystring/params arrive as strings, so numeric fields are validated
- * with patterns instead of type coercion: this rejects "abc", "-1", "1.5"
- * with a 400 instead of silently producing NaN / negative SQL offsets.
- */
-const nonNegativeIntString = { type: "string", pattern: "^[0-9]+$" };
-const positiveIntString = { type: "string", pattern: "^[1-9][0-9]*$" };
 const boardTagSchema = { type: "string", minLength: 1, maxLength: 64 };
-const jsonSchema = (props: Record<string, unknown>) => ({ type: "object", properties: props });
 const threadsQuerySchema = jsonSchema({
   unmod: { type: "string" },
   offset: nonNegativeIntString,

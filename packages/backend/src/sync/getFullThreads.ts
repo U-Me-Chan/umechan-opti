@@ -2,9 +2,9 @@ import type { DbConnection } from "../db/connection";
 import type { SyncSource } from "../sources";
 import type { ResponseBoard } from "../types/responseBoardsList";
 import type { ResponsePost } from "../types/responseThreadsList";
-import { fetchEntitiesFromApiBaseLimit, fetchEntitiesMaxParallelJobs } from "../utils/config";
-import { logger } from "../utils/logger";
-import { parallelExecutor, parallelForEach } from "../utils/parallelExecutor";
+import { fetchEntitiesFromApiBaseLimit, fetchEntitiesMaxParallelJobs } from "../core/config";
+import { logger } from "../core/logger";
+import { parallelExecutor, parallelForEach } from "../core/utils/parallelExecutor";
 
 const BOARD_INDEX_MAX_PAGES = 1000;
 

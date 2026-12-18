@@ -5,10 +5,10 @@ import { ProfileThreadState } from "../entities/ProfileThreadState";
 import { Post } from "../entities/Post";
 import { Board } from "../entities/Board";
 import { ChatFolder } from "../entities/ChatFolder";
-import { defaultLimit } from "../../utils/config";
+import { defaultLimit } from "../../core/config";
 import { ProfileOwnPost } from "../entities/ProfileOwnPost";
 import { Media } from "../entities/Media";
-import { newSyncId } from "../../utils/syncIds";
+import { newSyncId } from "../../core/utils/syncIds";
 
 const hashPassphrase = (passphrase: string) => {
   const salt = process.env.CHAT_PASSPHRASE_SALT;

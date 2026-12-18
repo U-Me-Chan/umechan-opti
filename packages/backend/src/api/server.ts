@@ -1,7 +1,7 @@
 import createFastify from "fastify";
 import fastifyCors from "@fastify/cors";
 import { createDbConnection } from "../db/connection";
-import { logger } from "../utils/logger";
+import { logger } from "../core/logger";
 import { bindBoardsRoutes } from "./routes/boards";
 import { bindHealthRoutes } from "./routes/health";
 import { bindMediaRoutes } from "./routes/media";

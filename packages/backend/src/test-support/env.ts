@@ -8,7 +8,7 @@ import path from "node:path";
  *
  * IMPORTANT: every test file must import this module (directly or via
  * test-support/db) as its FIRST import, before importing anything from src
- * that transitively imports db/dataSource or utils/config.
+ * that transitively imports db/dataSource or core/config.
  */
 
 const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), `epds-test-${process.pid}-`));

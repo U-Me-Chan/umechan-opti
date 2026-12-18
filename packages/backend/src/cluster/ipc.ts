@@ -1,7 +1,7 @@
 import { randomUUID } from "crypto";
 import type { Worker } from "node:cluster";
 import type { CreateSyncServiceReturn } from "../sync";
-import { logger } from "../utils/logger";
+import { logger } from "../core/logger";
 import type { SyncLock } from "./syncLock";
 
 const FORCE_SYNC_IPC_TIMEOUT_MS = 120_000;

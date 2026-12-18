@@ -1,8 +1,8 @@
 import type { DbConnection } from "../../db/connection";
 import type { ResponsePost } from "../../types/responseThreadsList";
 import { MediaType } from "@umechan/shared";
-import { logger } from "../../utils/logger";
-import { measureTime } from "../../utils/measureTime";
+import { logger } from "../../core/logger";
+import { measureTime } from "../../core/utils/measureTime";
 import type { IncomingMediaItem } from "../../media/syncLocalMedia";
 import { syncLocalMedia } from "../../media/syncLocalMedia";
 
