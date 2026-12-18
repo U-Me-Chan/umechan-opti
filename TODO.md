@@ -7,32 +7,26 @@
 
 ## Бэкенд (`packages/backend`)
 
-- [x] ~~**`pretest` guard: `rm -rf dist`.**~~ Закрыто частично: тесты переехали в
-      `test/` (коммит `6e495fb`), и `pnpm test` всегда гоняет свежий `dist/test`.
-      Полный guard всё ещё имеет смысл — добавить `"pretest": "rm -rf dist"`.
-- [ ] **Ограничить `limit` сверху.** Сейчас `limit` в `boards.schemas.ts` /
-      `chat.schemas.ts` — `nonNegativeIntString` без капа: `?limit=999999999`
-      проходит валидацию. У upstream API капа нет вообще (400 при >100 на
-      threads), у нас же это ещё и нагрузка на SQLite. Предложение: общий
-      `boundedIntString(max)` в `core/validation`, cap для list-ручек
-      (например, 100 — как у upstream, либо 500 с запасом; решить).
-- [ ] **`force_sync` во время полного sync-цикла: честный `503`.** Primary держит
-      `SyncLock` всю media-фазу → IPC-запрос висит до 120-секундного таймаута →
-      клиент получает 500. Лучше сразу отвечать `503 primary busy` (или
-      `Retry-After`), не дожидаясь таймаута. Точка: `app/roles.ts` / IPC-хендлер
-      force_sync.
-- [ ] **Тесты: покрыть то, что не покрыто.**
-  - `modules/sync/` (createSyncService, processors processBoards/processPosts,
-    getFullThreads) — есть только `sync.test.ts` уровня репозиториев;
-  - `core/db/repositories/apis.ts`, `settings.ts` — без прямых тестов;
-  - cluster IPC (force_sync round-trip) — проверялся вручную, стоит автоматизировать.
-- [ ] **Trailing newline в файлах.** Дважды за сессию probe-правки ломали файлы,
-      кончающиеся без `\n` (склейка строк). Включить core-eslint правило
-      `eol-last` (zero-dep, не требует зависимостей) — тогда such files
-      не появятся.
-- [ ] **Pin Node-версии.** Нет `.nvmrc` и нет `engines` ни в одном package.json,
-      при этом system Node ≥23 ломает `better-sqlite3`. Добавить `.nvmrc` (`22`)
-      в корень и `engines: { "node": ">=22 <23" }` в backend package.json.
+- [x] ~~**`pretest` guard: `rm -rf dist`.**~~ Закрыто (`8d2ee9d`).
+- [x] ~~**Ограничить `limit` сверху.**~~ Закрыто (`9cf4c87`): общий
+      `boundedIntString(MAX_PAGE_LIMIT)` в `core/validation`, cap 500 для
+      `limit` и `thread_size` (boards) и `limit` (chat). Нюанс: паттерн
+      отклоняет ведущие нули (`050` → 400) — строже legacy.
+- [x] ~~**`force_sync` во время полного sync-цикла: честный `503`.**~~
+      Закрыто (`0b53e38`): primary отвечает `busy` через 30 c grace-периода
+      (`FORCE_SYNC_LOCK_WAIT_MS`), worker мапит `ForceSyncBusyError` в
+      `503` + `Retry-After: 60` + `{ ok: false, error: "primary busy" }`.
+- [x] ~~**Тесты: покрыть то, что не покрыто.**~~ Закрыто: `modules/sync/`
+      и `settings.ts` оказались покрыты уже сейчас (`sync.test.ts`,
+      `repositories.test.ts`); добавлены тесты `apis.ts` (`20a2e2f`, 13
+      тестов) и cluster IPC force_sync (fake worker + mock timers,
+      `0b53e38`). Round-trip через реальный `cluster.fork` не автоматизирован
+      — покрыт юнит-уровень обеих сторон IPC.
+- [x] ~~**Trailing newline в файлах.**~~ Закрыто (`8d2ee9d`): правило
+      `eol-last` включено, хвосты проставлены в 62 файлах.
+- [x] ~~**Pin Node-версии.**~~ Закрыто (`8d2ee9d`): `.nvmrc` (`22`) в корне и
+      `engines: { "node": ">=22 <23" }` во всех package.json (root,
+      backend, frontend, shared).
 - [ ] **OpenAPI-доки (опционально, требует решения).** `@fastify/swagger` +
       `@fastify/swagger-ui` дадут живую документацию и валидацию из схем,
       которые уже есть. Нарушает zero-dep политику (2 dev-зависимости) —
@@ -40,34 +34,45 @@
 
 ## Frontend (`packages/frontend`)
 
-- [ ] **`/board/[tag]` → 500 на неизвестном борде.** API отвечает `200 {"item":null}`,
-      страница SSR падает на `null.name`. Зафиксировано при локальном прогоне
-      (`/board/no-such-board-xyz` → 500). Правильный слой — frontend:
-      проверять `item === null` и отдавать `notFound()` (404). Альтернатива —
-      менять wire-контракт бэкенда на честный 404, но это ломает legacy-формат
-      (сейчас намеренно сохраняется).
+- [x] ~~**`/board/[tag]` → 500 на неизвестном борде.**~~ Закрыто (`db4065d`):
+      `notFound()` на `item === null` на страницах борда и треда; типы
+      `EpdsResponseBoard`/`EpdsResponseThread` в shared теперь честно
+      nullable (как и есть на проводе).
+- [ ] **`EpdsResponsePostById` тоже врёт про `null`.** `/v2/post/:id`
+      отвечает `200 {item: serializePost(null)}` = `{item: null}`, а тип
+      объявлен `{ item: EpdsPost }`. Фронтенд использует дженерик-хелпер
+      `post<n>` в `api/epds.ts` — прежде чем менять тип, проверить всех
+      консьюмеров (могут понадобиться guard'ы).
+- [ ] **Семантика `thread_size` — проверить намеренность.**
+      `threads.getByBoardTag`/`feed.getAll` берут `take(threadSize) ORDER BY
+      id DESC` и реверсируют — т.е. возвращают **последние** N ответов,
+      а не первые. Задокументировано в тестах (`apis.test.ts`), но если
+      legacy-поведение было «первые N» — это баг.
 
 ## Docker / infra
 
-- [ ] **Убрать мёртвый сервис `database` (mysql:8.3) из
-      `infra/monorepo-docker/docker-compose.yml`.** Бэкенд работает на SQLite,
-      контейнер mysql не нужен и раздут стек. Откладывалось как отдельный
-      тематический коммит.
+- [x] ~~**Убрать мёртвый сервис `database` (mysql:8.3) из
+      `infra/monorepo-docker/docker-compose.yml`.**~~ Закрыто (`2c32c07`):
+      сервис, том `mysql_data` и `MYSQL_*` из `.env.example` удалены;
+      проверено `docker compose config`.
 - [ ] **Медиа-зеркалирование медленное (~30 файлов/мин, 5.6 ГБ).** Не баг, но
-      первичный syncdocker-стека идёт часами. Возможные шаги: поднять
+      первичный sync docker-стека идёт часами. Возможные шаги: поднять
       `FETCH_ENTITIES_MAX_PARALLEL_JOBS` только для media-фазы, логировать
       прогресс (N/M файлов) в primary. Решение — отдельно, после замеров.
 
 ## Репо / процессы
 
-- [ ] **Запушить `origin/main`.** Локально опережает remote 4 коммита:
-      `f129538` (types), `2a6dbef` (`@/` alias), `15bb2ba` (TODO.md),
-      `6e495fb` (test/ tree).
-- [ ] **CI отсутствует.** Нет `.github/`. Минимальный workflow (zero-dep для
-      репо): Node 22 + pnpm → `pnpm install` → build shared → backend
-      `build + lint + test` → frontend `build`. Один workflow-файл.
+- [x] ~~**Запушить `origin/main`.**~~ Закрыто этим пушем: локально были
+      не запушены `f129538`…`619b159` плюс новая серия `8d2ee9d`…`2c32c07`
+      и коммит этого обновления TODO.
+- [ ] **CI отсутствует — намеренно.** Нет `.github/`; по решению владельца
+      CI в репо не делаем. Если когда-нибудь понадобится: минимальный workflow —
+      Node 22 + pnpm → build shared → backend `build + lint + test` →
+      frontend `build` (одним файлом, валидировать только локально).
 
 ---
 
 _Сгенерировано по итогам рефакторингов P2P-removal → Phases 0–8 → Variant B →
-Docker-fixes → Variant C (types) → `@/` alias. Дата: 2026-12-18._
+Docker-fixes → Variant C (types) → `@/` alias → test/ tree → TODO-remediation
+(`8d2ee9d`, `9cf4c87`, `0b53e38`, `20a2e2f`, `db4065d`, `2c32c07`).
+Дата: 2026-12-18._
