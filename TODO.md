@@ -7,9 +7,9 @@
 
 ## Бэкенд (`packages/backend`)
 
-- [ ] **`pretest`/`prebuild` guard: `rm -rf dist`.** `tsc` не чистит stale-файлы:
-      удалённый в `src` файл остаётся в `dist` и может молча проходить тесты.
-      Добавить `"pretest": "rm -rf dist"` (или `pretest` в каждый build-скрипт).
+- [x] ~~**`pretest` guard: `rm -rf dist`.**~~ Закрыто частично: тесты переехали в
+      `test/` (коммит `6e495fb`), и `pnpm test` всегда гоняет свежий `dist/test`.
+      Полный guard всё ещё имеет смысл — добавить `"pretest": "rm -rf dist"`.
 - [ ] **Ограничить `limit` сверху.** Сейчас `limit` в `boards.schemas.ts` /
       `chat.schemas.ts` — `nonNegativeIntString` без капа: `?limit=999999999`
       проходит валидацию. У upstream API капа нет вообще (400 при >100 на
@@ -60,8 +60,9 @@
 
 ## Репо / процессы
 
-- [ ] **Запушить `origin/main`.** Локально опережает remote 2 коммита:
-      `f129538` (types systematization), `2a6dbef` (`@/` alias).
+- [ ] **Запушить `origin/main`.** Локально опережает remote 4 коммита:
+      `f129538` (types), `2a6dbef` (`@/` alias), `15bb2ba` (TODO.md),
+      `6e495fb` (test/ tree).
 - [ ] **CI отсутствует.** Нет `.github/`. Минимальный workflow (zero-dep для
       репо): Node 22 + pnpm → `pnpm install` → build shared → backend
       `build + lint + test` → frontend `build`. Один workflow-файл.
