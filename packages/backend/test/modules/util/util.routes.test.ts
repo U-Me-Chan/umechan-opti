@@ -2,6 +2,7 @@ import "@test/support/env";
 import createFastify, { type FastifyInstance } from "fastify";
 import { bindUtilRoutes } from "@/modules/util/util.routes";
 import { MetricsService } from "@/modules/util/metrics.service";
+import { ForceSyncBusyError } from "@/cluster/ipc";
 import type { CreateSyncServiceReturn } from "@/modules/sync";
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
@@ -121,6 +122,28 @@ describe("util routes", () => {
       });
       assert.equal(res.statusCode, 200);
       assert.deepEqual(calls, [9]);
+      await fastify.close();
+    });
+
+    it("returns 503 with Retry-After when the primary reports busy", async () => {
+      const fastify = createFastify();
+      bindUtilRoutes(fastify, {
+        requestForceSync: async () => {
+          throw new ForceSyncBusyError();
+        },
+      }, new MetricsService());
+      await fastify.ready();
+
+      const res = await fastify.inject({
+        method: "POST",
+        url: "/api/v2/util/force_sync",
+        payload: { thread_id: 9 },
+      });
+      assert.equal(res.statusCode, 503);
+      assert.equal(res.headers["retry-after"], "60");
+      const body = res.json<{ ok: boolean; error: string }>();
+      assert.equal(body.ok, false);
+      assert.equal(body.error, "primary busy");
       await fastify.close();
     });
   });

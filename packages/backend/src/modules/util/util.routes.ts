@@ -1,5 +1,6 @@
 import { FastifyInstance } from "fastify";
 import type { ApiServerSyncOptions } from "@/app/app.types";
+import { ForceSyncBusyError } from "@/cluster/ipc";
 import { logger } from "@/core/logger";
 import os from "node:os";
 import type { MetricsService } from "./metrics.service";
@@ -33,6 +34,13 @@ export const bindUtilRoutes = (
       }
       reply.send({ ok: true });
     } catch (err) {
+      if (err instanceof ForceSyncBusyError) {
+        // Primary is mid-full-sync: answer honestly instead of 500.
+        reply.code(503);
+        reply.header("Retry-After", "60");
+        reply.send({ ok: false, error: "primary busy" });
+        return;
+      }
       logger.error(err);
       reply.code(500).send({
         ok: false,

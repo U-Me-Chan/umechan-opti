@@ -17,4 +17,6 @@ export type ForceSyncResponse = {
   id: string;
   ok: boolean;
   error?: string;
+  /** Primary is mid-full-sync; the request stayed queued past the grace period. */
+  busy?: boolean;
 };
