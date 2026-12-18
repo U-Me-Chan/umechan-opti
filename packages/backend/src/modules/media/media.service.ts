@@ -1,6 +1,6 @@
 import fs from "node:fs";
-import { isSafeFilename } from "../../core/media/paths";
-import { resolveAbsolutePathFromParts } from "../../core/media/storage";
+import { isSafeFilename } from "@/core/media/paths";
+import { resolveAbsolutePathFromParts } from "@/core/media/storage";
 import type { MediaResolveResult } from "./media.types";
 
 /** Resolves a media file request to an on-disk path (or a typed failure). */

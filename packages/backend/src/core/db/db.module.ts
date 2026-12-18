@@ -1,5 +1,5 @@
-import { Container } from "../../app/container";
-import { Tokens } from "../../app/tokens";
+import { Container } from "@/app/container";
+import { Tokens } from "@/app/tokens";
 import { createDbConnection } from "./connection";
 import type { DbConnection } from "./db.types";
 

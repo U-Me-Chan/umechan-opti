@@ -1,6 +1,6 @@
-import { createSyncService } from "../modules/sync";
-import type { CreateSyncServiceReturn } from "../modules/sync";
-import type { SyncLock } from "../cluster/cluster.types";
+import { createSyncService } from "@/modules/sync";
+import type { CreateSyncServiceReturn } from "@/modules/sync";
+import type { SyncLock } from "@/cluster/cluster.types";
 import { buildApp } from "./app.module";
 import type { AppFlags, AppModule } from "./app.types";
 import {
@@ -8,10 +8,10 @@ import {
   apiDefaultListenPort,
   fullSyncIntervalSeconds,
   pissykakaApi,
-} from "../core/config";
-import { logger } from "../core/logger";
-import { measureTime } from "../core/utils/measureTime";
-import { sleepUntil } from "../core/utils/sleep";
+} from "@/core/config";
+import { logger } from "@/core/logger";
+import { measureTime } from "@/core/utils/measureTime";
+import { sleepUntil } from "@/core/utils/sleep";
 
 /**
  * Registers SIGTERM/SIGINT handlers that run `onShutdown` once and then exit.

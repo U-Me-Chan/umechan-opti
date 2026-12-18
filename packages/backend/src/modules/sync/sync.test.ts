@@ -1,11 +1,11 @@
-import { initTestDb, makeBoard, makePost, seedBoards, seedPosts, type TestDb } from "../../test-support/db";
-import type { SyncSource } from "../../sources/types";
-import type { ResponseBoard, ResponsePost } from "../../sources/contracts";
+import { initTestDb, makeBoard, makePost, seedBoards, seedPosts, type TestDb } from "@/test-support/db";
+import type { SyncSource } from "@/sources/types";
+import type { ResponseBoard, ResponsePost } from "@/sources/contracts";
 import { getFullThreads, getFullThreadsV2 } from "./getFullThreads";
 import { createSyncService } from "./createSyncService";
 import { processBoards } from "./processors/processBoards";
 import { processPosts } from "./processors/processPosts";
-import { ensureThreadDir } from "../../core/media/storage";
+import { ensureThreadDir } from "@/core/media/storage";
 import { MediaType } from "@umechan/shared";
 import createFastify, { type FastifyInstance } from "fastify";
 import fs from "node:fs";

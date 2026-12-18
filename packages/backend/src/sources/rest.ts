@@ -5,7 +5,7 @@ import type {
   ResponseThreadsList,
   ResponseThreadPostsList,
 } from "./contracts";
-import { fetchEntitiesFromApiBaseLimit, ignoredBoardTags } from "../core/config";
+import { fetchEntitiesFromApiBaseLimit, ignoredBoardTags } from "@/core/config";
 import type { CreateRestSourceParams, SyncSource } from "./types";
 
 export const createRestSource = (params: CreateRestSourceParams): SyncSource => {

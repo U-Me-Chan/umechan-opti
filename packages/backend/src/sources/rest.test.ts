@@ -1,4 +1,4 @@
-import "../test-support/env";
+import "@/test-support/env";
 import createFastify, { type FastifyInstance } from "fastify";
 import { createRestSource } from "./rest";
 import type { ResponseBoard, ResponsePost } from "./contracts";

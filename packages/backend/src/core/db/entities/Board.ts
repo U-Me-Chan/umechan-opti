@@ -1,6 +1,6 @@
 import { Entity, PrimaryColumn, Column, OneToMany } from "typeorm";
 import { Post } from "./Post";
-import { bigintTransformer } from "../transformers";
+import { bigintTransformer } from "@/core/db/transformers";
 
 @Entity("Board")
 export class Board {

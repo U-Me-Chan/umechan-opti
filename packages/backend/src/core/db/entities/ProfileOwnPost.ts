@@ -1,7 +1,7 @@
 import { Column, Entity, Index, JoinColumn, ManyToOne, PrimaryGeneratedColumn, Unique } from "typeorm";
 import { ChatProfile } from "./ChatProfile";
 import { Post } from "./Post";
-import { bigintTransformer } from "../transformers";
+import { bigintTransformer } from "@/core/db/transformers";
 
 @Entity("ProfileOwnPost")
 @Unique("UQ_ProfileOwnPost_profile_post", ["profileId", "postId"])

@@ -1,4 +1,4 @@
-import { jsonSchema, nonNegativeIntString } from "../../core/validation";
+import { jsonSchema, nonNegativeIntString } from "@/core/validation";
 
 export const chatThreadsQuerySchema = jsonSchema({
   profileToken: { type: "string" },

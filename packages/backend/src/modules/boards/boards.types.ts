@@ -1,5 +1,5 @@
 import type { FastifyRequest } from "fastify";
-import type { DbConnection } from "../../core/db/db.types";
+import type { DbConnection } from "@/core/db/db.types";
 
 /** Repository slices used by the boards module (defined once, shared). */
 export type ApiQueries = DbConnection["apis"];

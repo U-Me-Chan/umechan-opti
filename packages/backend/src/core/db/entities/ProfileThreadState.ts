@@ -2,7 +2,7 @@ import { Column, Entity, Index, JoinColumn, ManyToOne, PrimaryGeneratedColumn, U
 import { ChatProfile } from "./ChatProfile";
 import { Post } from "./Post";
 import { ChatFolder } from "./ChatFolder";
-import { bigintTransformer } from "../transformers";
+import { bigintTransformer } from "@/core/db/transformers";
 
 @Entity("ProfileThreadState")
 @Unique("UQ_ProfileThreadState_profile_thread", ["profileId", "threadId"])

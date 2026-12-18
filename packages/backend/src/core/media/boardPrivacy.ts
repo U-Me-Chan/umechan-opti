@@ -1,5 +1,5 @@
 import { In, type DataSource } from "typeorm";
-import { Board } from "../db/entities/Board";
+import { Board } from "@/core/db/entities/Board";
 
 const SQL_IN_CHUNK_SIZE = 500;
 

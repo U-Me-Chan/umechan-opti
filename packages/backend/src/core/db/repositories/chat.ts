@@ -1,14 +1,14 @@
 import { randomUUID, scryptSync } from "crypto";
 import { Brackets, DataSource, In } from "typeorm";
-import { ChatProfile } from "../entities/ChatProfile";
-import { ProfileThreadState } from "../entities/ProfileThreadState";
-import { Post } from "../entities/Post";
-import { Board } from "../entities/Board";
-import { ChatFolder } from "../entities/ChatFolder";
-import { defaultLimit } from "../../config";
-import { ProfileOwnPost } from "../entities/ProfileOwnPost";
-import { Media } from "../entities/Media";
-import { newSyncId } from "../../utils/syncIds";
+import { ChatProfile } from "@/core/db/entities/ChatProfile";
+import { ProfileThreadState } from "@/core/db/entities/ProfileThreadState";
+import { Post } from "@/core/db/entities/Post";
+import { Board } from "@/core/db/entities/Board";
+import { ChatFolder } from "@/core/db/entities/ChatFolder";
+import { defaultLimit } from "@/core/config";
+import { ProfileOwnPost } from "@/core/db/entities/ProfileOwnPost";
+import { Media } from "@/core/db/entities/Media";
+import { newSyncId } from "@/core/utils/syncIds";
 
 const hashPassphrase = (passphrase: string) => {
   const salt = process.env.CHAT_PASSPHRASE_SALT;

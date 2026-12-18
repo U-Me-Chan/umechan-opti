@@ -1,5 +1,5 @@
 import type { FastifyInstance } from "fastify";
-import type { CreateSyncServiceReturn } from "../modules/sync";
+import type { CreateSyncServiceReturn } from "@/modules/sync";
 import type { Container } from "./container";
 import type { LifecycleRegistry } from "./lifecycle";
 import type { Tokens } from "./tokens";

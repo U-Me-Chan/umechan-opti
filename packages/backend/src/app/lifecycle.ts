@@ -1,4 +1,4 @@
-import { logger } from "../core/logger";
+import { logger } from "@/core/logger";
 import type { AppLifecycle } from "./app.types";
 
 export class LifecycleRegistry {

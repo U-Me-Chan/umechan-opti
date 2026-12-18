@@ -1,4 +1,4 @@
-import { serializeMedia, serializePost } from "../../core/serialization/post";
+import { serializeMedia, serializePost } from "@/core/serialization/post";
 import { IdentifyRateLimiter } from "./identifyRateLimiter";
 import type {
   BoardsRepository,

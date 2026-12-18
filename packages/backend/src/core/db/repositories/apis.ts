@@ -1,7 +1,7 @@
-import { defaultLimit, defaultThreadSize, bannedBoardTags } from "../../config";
+import { defaultLimit, defaultThreadSize, bannedBoardTags } from "@/core/config";
 import { DataSource, type ObjectLiteral, type SelectQueryBuilder } from "typeorm";
-import { Board } from "../entities/Board";
-import { Post } from "../entities/Post";
+import { Board } from "@/core/db/entities/Board";
+import { Post } from "@/core/db/entities/Post";
 
 const applyModeratedBoardFilter = <T extends ObjectLiteral>(
   queryBuilder: SelectQueryBuilder<T>,

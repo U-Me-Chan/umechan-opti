@@ -1,5 +1,5 @@
 import { FastifyInstance, FastifyReply } from "fastify";
-import { boardTagSchema, jsonSchema, positiveIntString } from "../../core/validation";
+import { boardTagSchema, jsonSchema, positiveIntString } from "@/core/validation";
 import { CHAT_COOKIE_NAME, getProfileToken } from "./chat.cookies";
 import { chatThreadsQuerySchema, identifyBodySchema } from "./chat.schemas";
 import type { ChatService } from "./chat.service";

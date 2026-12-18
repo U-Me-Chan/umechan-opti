@@ -1,10 +1,10 @@
-import type { DbConnection } from "../../../core/db/db.types";
-import type { ResponsePost } from "../../../sources/contracts";
+import type { DbConnection } from "@/core/db/db.types";
+import type { ResponsePost } from "@/sources/contracts";
 import { MediaType } from "@umechan/shared";
-import { logger } from "../../../core/logger";
-import { measureTime } from "../../../core/utils/measureTime";
-import type { IncomingMediaItem } from "../../../core/media/media.types";
-import { syncLocalMedia } from "../../../core/media/syncLocalMedia";
+import { logger } from "@/core/logger";
+import { measureTime } from "@/core/utils/measureTime";
+import type { IncomingMediaItem } from "@/core/media/media.types";
+import { syncLocalMedia } from "@/core/media/syncLocalMedia";
 
 const collectPostsWithThreadIds = (posts: ResponsePost[]) => {
   const allPosts: Array<{ post: ResponsePost; threadId: number }> = [];

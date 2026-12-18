@@ -1,7 +1,7 @@
-import type { ResponseBoard } from "../../../sources/contracts";
+import type { ResponseBoard } from "@/sources/contracts";
 import { DataSource } from "typeorm";
-import { Board } from "../entities/Board";
-import { getPrivateBoardIds } from "../../media/boardPrivacy";
+import { Board } from "@/core/db/entities/Board";
+import { getPrivateBoardIds } from "@/core/media/boardPrivacy";
 
 export const dbModelBoards = (dataSource: DataSource) => ({
   insert: async (board: ResponseBoard) => {

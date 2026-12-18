@@ -1,6 +1,6 @@
 import { FastifyInstance } from "fastify";
-import { boardTagSchema, jsonSchema, positiveIntString } from "../../core/validation";
-import { getProfileToken } from "../chat/chat.cookies";
+import { boardTagSchema, jsonSchema, positiveIntString } from "@/core/validation";
+import { getProfileToken } from "@/modules/chat/chat.cookies";
 import { threadsQuerySchema } from "./boards.schemas";
 import type { BoardsService } from "./boards.service";
 import type {

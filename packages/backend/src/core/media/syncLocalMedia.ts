@@ -1,6 +1,6 @@
 import { MediaType as MediaTypeEnum } from "@umechan/shared";
-import type { DbConnection } from "../db/db.types";
-import type { Media } from "../db/entities/Media";
+import type { DbConnection } from "@/core/db/db.types";
+import type { Media } from "@/core/db/entities/Media";
 import { downloadMediaFile } from "./download";
 import { hashLocalFile } from "./hash";
 import { originFileType, previewFileType } from "./paths";

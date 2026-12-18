@@ -1,6 +1,6 @@
 import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, JoinColumn, Index } from "typeorm";
 import { Post } from "./Post";
-import { bigintTransformer } from "../transformers";
+import { bigintTransformer } from "@/core/db/transformers";
 
 @Entity("Media")
 @Index("UQ_Media_syncId", ["syncId"], { unique: true })

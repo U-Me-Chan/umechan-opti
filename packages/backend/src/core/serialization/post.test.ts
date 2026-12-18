@@ -1,9 +1,9 @@
-import "../../test-support/env";
+import "@/test-support/env";
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { serializeMedia, serializePost, serializePosts } from "./post";
-import type { Media } from "../db/entities/Media";
-import type { Post } from "../db/entities/Post";
+import type { Media } from "@/core/db/entities/Media";
+import type { Post } from "@/core/db/entities/Post";
 import { EpdsPostMediaType } from "@umechan/shared";
 
 const makeMedia = (overrides: Partial<Media> = {}): Media =>

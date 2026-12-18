@@ -16,6 +16,10 @@
  *     (or core/db/entities). Routes and services must not declare or
  *     export types; src/types/ must not exist (contracts live in
  *     sources/contracts/).
+ *  4. no-parent-relative-imports: cross-directory imports must use the
+ *     "@/" alias (tsconfig paths; rewritten in dist by
+ *     scripts/rewrite-aliases.mjs). Same-directory "./x" imports are
+ *     fine; any specifier containing "../" is not.
  *
  * Usage: node scripts/check-boundaries.mjs  (exit 1 on violations)
  */
@@ -68,6 +72,13 @@ for (const file of walk(srcDir)) {
       if (rule.applies(rel) && rule.pattern.test(specifier)) {
         violations.push(`${rel}: restricted import "${specifier}"\n    rule: ${rule.name}\n    ${rule.message}`);
       }
+    }
+    // Rule 4: no parent-relative imports; use the "@/" alias instead.
+    if (specifier.startsWith(".") && specifier.split("/").includes("..")) {
+      violations.push(
+        `${rel}: parent-relative import "${specifier}"\n    rule: no-parent-relative-imports\n` +
+          '    Use the "@/" alias (e.g. "@/core/db/db.types") instead of "../" paths. Same-directory "./x" imports are fine.',
+      );
     }
   }
 }

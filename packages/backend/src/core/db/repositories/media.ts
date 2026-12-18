@@ -1,9 +1,9 @@
 import type { MediaType } from "@umechan/shared";
 import { DataSource, In } from "typeorm";
-import { Media } from "../entities/Media";
-import { Post } from "../entities/Post";
-import { deleteFilesForMedia } from "../../media/storage";
-import { mediaSyncIdFromNaturalKey } from "../../utils/syncIds";
+import { Media } from "@/core/db/entities/Media";
+import { Post } from "@/core/db/entities/Post";
+import { deleteFilesForMedia } from "@/core/media/storage";
+import { mediaSyncIdFromNaturalKey } from "@/core/utils/syncIds";
 
 const SQL_IN_CHUNK_SIZE = 500;
 

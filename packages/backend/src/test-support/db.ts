@@ -1,7 +1,7 @@
 import "./env";
-import { createDbConnection } from "../core/db/connection";
-import type { DbConnection } from "../core/db/db.types";
-import type { ResponseBoard, ResponsePost } from "../sources/contracts";
+import { createDbConnection } from "@/core/db/connection";
+import type { DbConnection } from "@/core/db/db.types";
+import type { ResponseBoard, ResponsePost } from "@/sources/contracts";
 
 export type TestDb = DbConnection;
 

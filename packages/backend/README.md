@@ -156,6 +156,20 @@ cp .env.example .env
 lint падает, если в routes/service появляется `type`/`interface` или если
 возродит старая папка `src/types/`.
 
+### Импорты: алиас `@/`
+
+- `tsconfig.json` маппит `@/*` → `./src/*`. Кросс-каталожные импорты
+  пишутся через алиас: `import { logger } from "@/core/logger"`.
+  Same-directory импорты (`./x`) остаются относительными; импорты с
+  `../` запрещены — правило `no-parent-relative-imports` в
+  `scripts/check-boundaries.mjs`.
+- Алиас — compile-time only: голый `node` его не резолвит. Поэтому
+  `pnpm run build` = `tsc && node scripts/rewrite-aliases.mjs`: второй шаг
+  переписывает `"@/..."` в `dist/` в относительные пути (idempotent;
+  покрыт тестами `scripts/rewrite-aliases.test.mjs`). Шаг включён во все
+  скрипты сборки/запуска (start, test, migrate, dev — в т.ч. в nodemon
+  `--exec`, поэтому `tsc --watch` не ломает dev-режим).
+
 Замечания:
 - Ошибки чат-ручек отвечают в форме `{ error }` (не глобальный
   `{ ok: false, error }`) — wire-контракт сохранён намеренно.

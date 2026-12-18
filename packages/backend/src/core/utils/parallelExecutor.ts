@@ -1,5 +1,5 @@
 import { nextTick } from "process";
-import { logger } from "../logger";
+import { logger } from "@/core/logger";
 
 export const parallelExecutor = async <K, T>(
   dataArray: T[],

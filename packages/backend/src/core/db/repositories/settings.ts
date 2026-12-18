@@ -1,5 +1,5 @@
 import { DataSource } from "typeorm";
-import { Settings } from "../entities/Settings";
+import { Settings } from "@/core/db/entities/Settings";
 
 export const dbModelSettings = (dataSource: DataSource) => ({
   get: async (name: string) => {

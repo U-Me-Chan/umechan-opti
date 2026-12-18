@@ -1,5 +1,5 @@
-import { initTestDb, makeBoard, makePost, seedBoards, seedPosts, type TestDb } from "../../test-support/db";
-import { buildApp } from "../../app/app.module";
+import { initTestDb, makeBoard, makePost, seedBoards, seedPosts, type TestDb } from "@/test-support/db";
+import { buildApp } from "@/app/app.module";
 import type { FastifyInstance } from "fastify";
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";

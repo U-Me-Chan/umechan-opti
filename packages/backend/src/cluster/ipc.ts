@@ -1,7 +1,7 @@
 import { randomUUID } from "crypto";
 import type { Worker } from "node:cluster";
-import type { CreateSyncServiceReturn } from "../modules/sync";
-import { logger } from "../core/logger";
+import type { CreateSyncServiceReturn } from "@/modules/sync";
+import { logger } from "@/core/logger";
 import type {
   ForceSyncRequest,
   ForceSyncResponse,

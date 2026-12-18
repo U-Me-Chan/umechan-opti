@@ -1,5 +1,5 @@
 import { AppDataSource } from "./dataSource";
-import { logger } from "../logger";
+import { logger } from "@/core/logger";
 
 /**
  * Выполняет все pending миграции

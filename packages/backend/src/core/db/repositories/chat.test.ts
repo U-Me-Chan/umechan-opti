@@ -1,4 +1,4 @@
-import { initTestDb, makeBoard, makePost, seedBoards, seedPosts, type TestDb } from "../../../test-support/db";
+import { initTestDb, makeBoard, makePost, seedBoards, seedPosts, type TestDb } from "@/test-support/db";
 import { before, describe, it } from "node:test";
 import assert from "node:assert/strict";
 

@@ -1,7 +1,7 @@
 import { Entity, PrimaryColumn, Column, ManyToOne, OneToMany, JoinColumn } from "typeorm";
 import { Board } from "./Board";
 import { Media } from "./Media";
-import { bigintTransformer } from "../transformers";
+import { bigintTransformer } from "@/core/db/transformers";
 
 @Entity("Post")
 export class Post {

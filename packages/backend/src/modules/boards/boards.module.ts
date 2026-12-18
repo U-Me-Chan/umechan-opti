@@ -1,6 +1,6 @@
 import type { FastifyInstance } from "fastify";
-import type { Container } from "../../app/container";
-import { Tokens } from "../../app/tokens";
+import type { Container } from "@/app/container";
+import { Tokens } from "@/app/tokens";
 import { BoardsService } from "./boards.service";
 import { bindBoardsRoutes } from "./boards.routes";
 import type { ApiQueries, ChatRepository } from "./boards.types";

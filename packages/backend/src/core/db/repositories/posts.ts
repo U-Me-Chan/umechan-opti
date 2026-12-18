@@ -1,10 +1,10 @@
-import type { ResponsePost } from "../../../sources/contracts";
-import type { SyncedMediaInput } from "../db.types";
+import type { ResponsePost } from "@/sources/contracts";
+import type { SyncedMediaInput } from "@/core/db/db.types";
 import { DataSource, In } from "typeorm";
-import { Media } from "../entities/Media";
-import { Post } from "../entities/Post";
-import { deleteFilesForMedia } from "../../media/storage";
-import { mediaSyncIdFromNaturalKey } from "../../utils/syncIds";
+import { Media } from "@/core/db/entities/Media";
+import { Post } from "@/core/db/entities/Post";
+import { deleteFilesForMedia } from "@/core/media/storage";
+import { mediaSyncIdFromNaturalKey } from "@/core/utils/syncIds";
 
 const stickyBlockedFromResponse = (post: ResponsePost) => ({
   isSticky: Boolean(post.is_sticky),

@@ -1,4 +1,4 @@
-import { serializePost, serializePosts } from "../../core/serialization/post";
+import { serializePost, serializePosts } from "@/core/serialization/post";
 import type {
   ApiQueries,
   BoardQuery,

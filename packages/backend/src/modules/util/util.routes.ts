@@ -1,6 +1,6 @@
 import { FastifyInstance } from "fastify";
-import type { ApiServerSyncOptions } from "../../app/app.types";
-import { logger } from "../../core/logger";
+import type { ApiServerSyncOptions } from "@/app/app.types";
+import { logger } from "@/core/logger";
 import os from "node:os";
 import type { MetricsService } from "./metrics.service";
 import type { ReqForceSync } from "./util.types";

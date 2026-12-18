@@ -1,7 +1,7 @@
 import type { FastifyInstance } from "fastify";
 import type { DataSource } from "typeorm";
-import type { Container } from "../../app/container";
-import { Tokens } from "../../app/tokens";
+import type { Container } from "@/app/container";
+import { Tokens } from "@/app/tokens";
 import { HealthService } from "./health.service";
 import { bindHealthRoutes } from "./health.routes";
 

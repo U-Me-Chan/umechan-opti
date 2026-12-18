@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { getApiPublicBaseUrl } from "../config";
+import { getApiPublicBaseUrl } from "@/core/config";
 import type { MediaFileType } from "./media.types";
 
 const MAX_FILE_NAME_LENGTH = 100;
