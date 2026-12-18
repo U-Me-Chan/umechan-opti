@@ -17,6 +17,7 @@ process.env.DATABASE_URL = `file:${path.join(tmpDir, "test.db")}`;
 process.env.MEDIA_DATA_DIR = path.join(tmpDir, "media-data");
 process.env.API_PUBLIC_BASE_URL = "http://localhost:3000/api";
 process.env.IGNORED_BOARD_TAGS = "ignored";
+process.env.BANNED_BOARD_TAGS = "banned";
 process.env.FETCH_ENTITIES_FROM_API_BASE_LIMIT = "10";
 process.env.METRICS_PASSWORD = "metrics-pass";
 
