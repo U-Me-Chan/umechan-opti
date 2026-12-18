@@ -6,7 +6,7 @@ import {
   getMediaDownloadMaxRetries,
   getMediaDownloadRetryDelayMs,
   getMediaDownloadTimeoutMs,
-} from "../core/config";
+} from "../config";
 import { buildRelativePath, type MediaFileType, buildMediaFileName } from "./paths";
 import { ensureThreadDir, fileExists, resolveAbsolutePath } from "./storage";
 

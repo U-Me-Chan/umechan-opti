@@ -1,6 +1,7 @@
 import "../../test-support/env";
 import createFastify, { type FastifyInstance } from "fastify";
-import { bindUtilRoutes } from "./util";
+import { bindUtilRoutes } from "./util.routes";
+import { MetricsService } from "./metrics.service";
 import type { CreateSyncServiceReturn } from "../../sync";
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
@@ -18,7 +19,7 @@ describe("util routes", () => {
 
     before(async () => {
       fastify = createFastify();
-      bindUtilRoutes(fastify, { syncService });
+      bindUtilRoutes(fastify, { syncService }, new MetricsService());
       await fastify.ready();
     });
 
@@ -74,7 +75,7 @@ describe("util routes", () => {
             throw new Error("sync exploded");
           },
         } as CreateSyncServiceReturn,
-      });
+      }, new MetricsService());
       await failing.ready();
 
       const res = await failing.inject({
@@ -91,7 +92,7 @@ describe("util routes", () => {
   describe("force_sync without sync", () => {
     it("returns 503 when no syncService and no requestForceSync", async () => {
       const fastify = createFastify();
-      bindUtilRoutes(fastify, {});
+      bindUtilRoutes(fastify, {}, new MetricsService());
       await fastify.ready();
 
       const res = await fastify.inject({
@@ -110,7 +111,7 @@ describe("util routes", () => {
         requestForceSync: async (threadId) => {
           calls.push(threadId);
         },
-      });
+      }, new MetricsService());
       await fastify.ready();
 
       const res = await fastify.inject({
@@ -127,7 +128,7 @@ describe("util routes", () => {
   describe("la", () => {
     it("returns load average formatted string", async () => {
       const fastify = createFastify();
-      bindUtilRoutes(fastify, {});
+      bindUtilRoutes(fastify, {}, new MetricsService());
       await fastify.ready();
 
       const res = await fastify.inject({ method: "GET", url: "/api/v2/util/la" });
@@ -141,7 +142,7 @@ describe("util routes", () => {
   describe("metrics", () => {
     it("hides metrics without password and counts requests", async () => {
       const fastify = createFastify();
-      bindUtilRoutes(fastify, {});
+      bindUtilRoutes(fastify, {}, new MetricsService());
       await fastify.ready();
 
       const unauthorized = await fastify.inject({ method: "GET", url: "/metrics" });

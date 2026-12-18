@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { getApiPublicBaseUrl } from "../core/config";
+import { getApiPublicBaseUrl } from "../config";
 
 export type MediaFileType = "image" | "image_preview" | "video" | "video_preview";
 

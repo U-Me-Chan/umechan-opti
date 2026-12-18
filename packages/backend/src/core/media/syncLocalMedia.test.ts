@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { after, describe, it } from "node:test";
 import { MediaType } from "@umechan/shared";
-import type { DbConnection } from "../core/db/connection";
+import type { DbConnection } from "../db/connection";
 import { syncLocalMedia } from "./syncLocalMedia";
 
 describe("syncLocalMedia skipDownload", () => {

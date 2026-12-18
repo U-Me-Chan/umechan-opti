@@ -6,9 +6,9 @@ import { logger } from "../core/logger";
 import { registerBoardsModule } from "../modules/boards/boards.module";
 import { registerChatModule } from "../modules/chat/chat.module";
 import { registerHealthModule } from "../modules/health/health.module";
-import { bindMediaRoutes } from "../api/routes/media";
-import { bindUtilRoutes } from "../api/routes/util";
-import type { ApiServerSyncOptions } from "../api/syncOptions";
+import { registerMediaModule } from "../modules/media/media.module";
+import { registerUtilModule } from "../modules/util/util.module";
+import type { ApiServerSyncOptions } from "./syncOptions";
 import { Container } from "./container";
 import { LifecycleRegistry } from "./lifecycle";
 
@@ -75,10 +75,10 @@ export const buildApp = async (opts: AppModuleOptions): Promise<AppModule> => {
   await registerChatModule(fastify, container);
   logger.info("Chat routes binded");
 
-  bindMediaRoutes(fastify);
+  registerMediaModule(fastify);
   logger.info("Media routes binded");
 
-  bindUtilRoutes(fastify, opts.sync ?? {});
+  registerUtilModule(fastify, container, opts.sync ?? {});
   logger.info("Util routes binded");
 
   await registerHealthModule(fastify, container);

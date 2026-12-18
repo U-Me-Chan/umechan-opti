@@ -2,8 +2,9 @@ import { testTmpDir } from "../../test-support/env";
 import createFastify from "fastify";
 import fs from "node:fs";
 import path from "node:path";
-import { bindMediaRoutes } from "./media";
-import { ensureThreadDir } from "../../media/storage";
+import { bindMediaRoutes } from "./media.routes";
+import { MediaService } from "./media.service";
+import { ensureThreadDir } from "../../core/media/storage";
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
 
@@ -16,7 +17,7 @@ describe("media routes", () => {
     fs.writeFileSync(path.join(dir, "pic.png"), fileContent);
 
     fastify = createFastify();
-    bindMediaRoutes(fastify);
+    bindMediaRoutes(fastify, new MediaService());
     await fastify.ready();
   });
 

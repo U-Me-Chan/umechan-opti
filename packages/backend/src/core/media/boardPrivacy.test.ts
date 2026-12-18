@@ -1,5 +1,5 @@
-import "../test-support/env";
-import { initTestDb, makeBoard, type TestDb } from "../test-support/db";
+import "../../test-support/env";
+import { initTestDb, makeBoard, type TestDb } from "../../test-support/db";
 import { getPrivateBoardIds } from "./boardPrivacy";
 import { before, describe, it } from "node:test";
 import assert from "node:assert/strict";
