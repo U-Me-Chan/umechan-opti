@@ -1,7 +1,7 @@
-import "@/test-support/env";
+import "@test/support/env";
 import createFastify, { type FastifyInstance } from "fastify";
-import { bindUtilRoutes } from "./util.routes";
-import { MetricsService } from "./metrics.service";
+import { bindUtilRoutes } from "@/modules/util/util.routes";
+import { MetricsService } from "@/modules/util/metrics.service";
 import type { CreateSyncServiceReturn } from "@/modules/sync";
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { after, describe, it } from "node:test";
 import { MediaType } from "@umechan/shared";
 import type { DbConnection } from "@/core/db/db.types";
-import { syncLocalMedia } from "./syncLocalMedia";
+import { syncLocalMedia } from "@/core/media/syncLocalMedia";
 
 describe("syncLocalMedia skipDownload", () => {
   const originalFetch = global.fetch;

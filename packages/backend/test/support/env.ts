@@ -7,7 +7,7 @@ import path from "node:path";
  * production module reads process.env (dataSource, config, storage, ...).
  *
  * IMPORTANT: every test file must import this module (directly or via
- * test-support/db) as its FIRST import, before importing anything from src
+ * @test/support/db) as its FIRST import, before importing anything from src
  * that transitively imports db/dataSource or core/config.
  */
 

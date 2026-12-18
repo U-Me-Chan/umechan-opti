@@ -1,4 +1,4 @@
-import { initTestDb, makeBoard, makePost, type TestDb } from "@/test-support/db";
+import { initTestDb, makeBoard, makePost, type TestDb } from "@test/support/db";
 import { MediaType } from "@umechan/shared";
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";

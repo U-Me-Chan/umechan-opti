@@ -1,5 +1,5 @@
-import "@/test-support/env";
-import { initTestDb } from "@/test-support/db";
+import "@test/support/env";
+import { initTestDb } from "@test/support/db";
 import { buildApp } from "@/app/app.module";
 import type { FastifyInstance } from "fastify";
 import { after, before, describe, it } from "node:test";

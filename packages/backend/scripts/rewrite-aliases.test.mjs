@@ -147,13 +147,15 @@ test("resolveAliasTarget and relativeSpecifier behave as documented", () => {
   );
 });
 
+const FLAT_MAP = { "@/": "", "@test/": "" };
+
 test("rewriteDist rewrites all .js files in place and skips others", () => {
   const root = dist({
     ...BASE_TREE,
     "main.js.map": '{"sources":["../src/main.ts"]}',
     "notes.txt": "@/not/js",
   });
-  const changed = rewriteDist(root);
+  const changed = rewriteDist(root, FLAT_MAP);
   assert.ok(changed >= 2); // main.js + chat.routes.js carry alias specifiers
   assert.equal(readFileSync(path.join(root, "main.js"), "utf8"), 'require("./core/logger");\n');
   assert.equal(
@@ -164,7 +166,7 @@ test("rewriteDist rewrites all .js files in place and skips others", () => {
   assert.ok(readFileSync(path.join(root, "main.js.map"), "utf8").includes("../src/main.ts"));
   assert.equal(readFileSync(path.join(root, "notes.txt"), "utf8"), "@/not/js");
   // Second run is a no-op.
-  assert.equal(rewriteDist(root), 0);
+  assert.equal(rewriteDist(root, FLAT_MAP), 0);
 });
 
 test("rewriteDist fails when dist does not exist", () => {
@@ -179,4 +181,27 @@ test("rewriteDist reports every unresolved specifier before failing", () => {
     () => rewriteDist(root),
     (err) => err.message.includes("@/missing-one") && err.message.includes("@/missing-two"),
   );
+});
+
+test("rewriteDist uses the production layout: @/ -> src/, @test/ -> test/", () => {
+  // Mirrors the real dist tree (tsconfig rootDir "."): production code under
+  // src/, compiled tests under test/.
+  const root = dist({
+    "src/core/logger.js": "module.exports = {};\n",
+    "src/main.js": 'require("@/core/logger");\n',
+    "test/support/db.js": "module.exports = {};\n",
+    "test/modules/chat.routes.test.js":
+      'require("@test/support/db");\nrequire("@/core/logger");\n',
+  });
+  const changed = rewriteDist(root); // default production alias map
+  assert.equal(changed, 2);
+  assert.equal(
+    readFileSync(path.join(root, "src/main.js"), "utf8"),
+    'require("./core/logger");\n',
+  );
+  assert.equal(
+    readFileSync(path.join(root, "test/modules/chat.routes.test.js"), "utf8"),
+    'require("../support/db");\nrequire("../../src/core/logger");\n',
+  );
+  assert.equal(rewriteDist(root), 0); // idempotent
 });

@@ -1,11 +1,11 @@
-import "@/test-support/env";
+import "@test/support/env";
 import fs from "node:fs";
 import path from "node:path";
 import { createHash } from "node:crypto";
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { hashLocalFile } from "./hash";
-import { resolveAbsolutePath } from "./storage";
+import { hashLocalFile } from "@/core/media/hash";
+import { resolveAbsolutePath } from "@/core/media/storage";
 
 describe("media/hash", () => {
   it("returns null for a null path", async () => {

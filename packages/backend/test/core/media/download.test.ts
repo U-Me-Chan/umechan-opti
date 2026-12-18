@@ -7,7 +7,7 @@ import { Readable } from "node:stream";
 
 describe("media/download", () => {
   let tempDir = "";
-  let downloadToAbsolutePath: typeof import("./download").downloadToAbsolutePath;
+  let downloadToAbsolutePath: typeof import("@/core/media/download").downloadToAbsolutePath;
   const originalFetch = global.fetch;
 
   before(async () => {
@@ -15,7 +15,7 @@ describe("media/download", () => {
     process.env.MEDIA_DOWNLOAD_MAX_RETRIES = "3";
     process.env.MEDIA_DOWNLOAD_RETRY_DELAY_MS = "1";
     process.env.MEDIA_DOWNLOAD_TIMEOUT_MS = "5000";
-    ({ downloadToAbsolutePath } = await import("./download"));
+    ({ downloadToAbsolutePath } = await import("@/core/media/download"));
   });
 
   after(() => {

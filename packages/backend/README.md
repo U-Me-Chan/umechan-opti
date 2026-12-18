@@ -123,10 +123,9 @@ cp .env.example .env
   `<domain>.schemas.ts` — AJV-схемы, `<domain>.types.ts` — все типы
   домена. Правила слоёв:
   routes → service → repository; доступ к чужому домену — только через
-  его сервис/DI-токен; репозитории приватны для `core/db` и `test-support/`
-  не используется в prod-коде (границы слоёв проверяет
-  `scripts/check-boundaries.mjs` — eslint `no-restricted-imports` не
-  матчит относительные импорты).
+  его сервис/DI-токен; репозитории приватны для `core/db` (границы слоёв
+  проверяет `scripts/check-boundaries.mjs` — eslint `no-restricted-imports`
+  не матчит относительные импорты).
 - **`core/`** — инфраструктура:
   - `config/`, `logger/`, `validation/`, `utils/`;
   - `db/` — TypeORM: entities, repositories, migrations, `db.module.ts`, `cli.ts`;
@@ -135,7 +134,10 @@ cp .env.example .env
 - **`sources/`** — клиент внешнего API (REST); `sources/contracts/` —
   DTO-контракты Scheoble API (единственная точка импорта: `sources/contracts`).
 - **`cluster/`** — IPC primary↔workers и sync lock; `cluster.types.ts` — типы слоя.
-- **`test-support/`** — хелперы тестов (temp DB, env); запрещён в prod-коде.
+- **`test/`** — тесты, зеркалят структуру `src/` (`src/modules/chat/chat.service.ts`
+  → `test/modules/chat/chat.routes.test.ts`); хелперы — `test/support/`
+  (temp DB, env), импорт по алиасу `@test/*`. Тесты компилируются в
+  `dist/test/`, прод-код в `dist/src/` (один tsconfig, `rootDir: "."`).
 
 ### Где живут типы (правило)
 

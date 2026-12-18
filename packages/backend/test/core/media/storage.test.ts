@@ -10,7 +10,7 @@ import {
   getMediaDataRoot,
   resolveAbsolutePath,
   resolveAbsolutePathFromParts,
-} from "./storage";
+} from "@/core/media/storage";
 
 describe("media/storage", () => {
   let tempDir = "";

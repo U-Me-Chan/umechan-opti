@@ -10,13 +10,12 @@
  *     import core/db/repositories/* (resolve repositories via DI tokens,
  *     Tokens.*Repo). Imports inside core/db use "./repositories/x", which
  *     does not contain the "core/db/repositories/" segment, so they pass.
- *  2. test-support-is-tests-only: production code (non-*.test.ts) must
- *     never import from test-support/.
- *  3. types-have-a-home: type declarations must live in *.types.ts files
+ *     Tests (test/) are outside src/ and may use repositories directly.
+ *  2. types-have-a-home: type declarations must live in *.types.ts files
  *     (or core/db/entities). Routes and services must not declare or
  *     export types; src/types/ must not exist (contracts live in
  *     sources/contracts/).
- *  4. no-parent-relative-imports: cross-directory imports must use the
+ *  3. no-parent-relative-imports: cross-directory imports must use the
  *     "@/" alias (tsconfig paths; rewritten in dist by
  *     scripts/rewrite-aliases.mjs). Same-directory "./x" imports are
  *     fine; any specifier containing "../" is not.
@@ -37,12 +36,6 @@ const rules = [
     message:
       "Repositories are private to core/db. Resolve them via DI tokens (Tokens.*Repo) instead of importing directly.",
     applies: () => true,
-  },
-  {
-    name: "test-support-is-tests-only",
-    pattern: /(^|\/)test-support\//,
-    message: "test-support/ is for tests only; do not import it from production code.",
-    applies: (relPath) => !relPath.endsWith(".test.ts"),
   },
 ];
 
@@ -73,7 +66,7 @@ for (const file of walk(srcDir)) {
         violations.push(`${rel}: restricted import "${specifier}"\n    rule: ${rule.name}\n    ${rule.message}`);
       }
     }
-    // Rule 4: no parent-relative imports; use the "@/" alias instead.
+    // Rule 3: no parent-relative imports; use the "@/" alias instead.
     if (specifier.startsWith(".") && specifier.split("/").includes("..")) {
       violations.push(
         `${rel}: parent-relative import "${specifier}"\n    rule: no-parent-relative-imports\n` +
@@ -83,7 +76,7 @@ for (const file of walk(srcDir)) {
   }
 }
 
-/** Rule 3: type declarations must live in *.types.ts / entities files. */
+/** Rule 2: type declarations must live in *.types.ts / entities files. */
 // No type/interface declarations in routes or services at all — they
 // import everything from the module's *.types.ts file.
 const LOGIC_TYPE_DECL_RE = /^\s*(?:export\s+)?(?:declare\s+)?(?:type|interface)\s+[A-Z]/m;

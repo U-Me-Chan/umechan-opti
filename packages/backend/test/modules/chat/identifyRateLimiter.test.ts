@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { IdentifyRateLimiter } from "./identifyRateLimiter";
+import { IdentifyRateLimiter } from "@/modules/chat/identifyRateLimiter";
 
 describe("IdentifyRateLimiter", () => {
   it("allows up to 10 attempts per identity within the window", () => {

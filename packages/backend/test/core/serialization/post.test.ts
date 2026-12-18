@@ -1,7 +1,7 @@
-import "@/test-support/env";
+import "@test/support/env";
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { serializeMedia, serializePost, serializePosts } from "./post";
+import { serializeMedia, serializePost, serializePosts } from "@/core/serialization/post";
 import type { Media } from "@/core/db/entities/Media";
 import type { Post } from "@/core/db/entities/Post";
 import { EpdsPostMediaType } from "@umechan/shared";

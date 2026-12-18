@@ -8,7 +8,7 @@ import {
   isSafeFilename,
   parseFilenameFromUrl,
   sanitizeFileName,
-} from "./paths";
+} from "@/core/media/paths";
 
 describe("media/paths", () => {
   it("parses filename and extension from URL", () => {

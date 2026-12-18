@@ -1,9 +1,9 @@
-import { testTmpDir } from "@/test-support/env";
+import { testTmpDir } from "@test/support/env";
 import createFastify from "fastify";
 import fs from "node:fs";
 import path from "node:path";
-import { bindMediaRoutes } from "./media.routes";
-import { MediaService } from "./media.service";
+import { bindMediaRoutes } from "@/modules/media/media.routes";
+import { MediaService } from "@/modules/media/media.service";
 import { ensureThreadDir } from "@/core/media/storage";
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
