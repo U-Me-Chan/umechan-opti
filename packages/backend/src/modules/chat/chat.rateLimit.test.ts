@@ -1,15 +1,15 @@
-import { initTestDb, type TestDb } from "../../test-support/db";
+import { initTestDb } from "../../test-support/db";
 import { buildApp } from "../../app/app.module";
 import type { FastifyInstance } from "fastify";
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
 
 describe("chat identify rate limit", () => {
-  let db: TestDb;
   let fastify: FastifyInstance;
 
   before(async () => {
-    db = await initTestDb();
+    // Initializes the temp DB (migrations) that identify writes profiles into.
+    await initTestDb();
     const app = await buildApp({ listenPort: 0, listenHost: "127.0.0.1" });
     fastify = app.fastify;
     await fastify.ready();

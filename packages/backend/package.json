@@ -4,7 +4,7 @@
   "main": "index.js",
   "scripts": {
     "build": "tsc",
-    "lint": "eslint src/**/*.ts",
+    "lint": "eslint \"src/**/*.ts\" && node scripts/check-boundaries.mjs",
     "start": "tsc && node --env-file=.env dist/main.js",
     "start:cluster": "tsc && node --env-file=.env dist/cluster.js",
     "start:no-full-sync": "tsc && node --env-file=.env dist/main.js --no-full-sync",

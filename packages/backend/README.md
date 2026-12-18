@@ -95,20 +95,52 @@ cp .env.example .env
 - **`pnpm run start:cluster`** — N API workers + sync в primary.
 - **`pnpm run start:no-full-sync`** — запуск без full sync (только API).
 - **`pnpm run test`** — типизация + `node --test` по `dist`.
-- **`pnpm run migrate`** — запуск миграций (через `db/cli.ts`).
+- **`pnpm run migrate`** — запуск миграций (через `core/db/cli.ts`).
 - **`pnpm run migration:generate`** — генерация миграции на основе текущей схемы.
 - **`pnpm run migration:create`** — создание пустой миграции.
 
 ---
 
-## Архитектура (вкратце)
+## Архитектура
 
-- **`sync/`** — синхронизация:
-  - `createSyncService` — оркестратор (SyncSource, getFullThreads, processBoards/processPosts).
-- **`sources/`** — адаптер внешнего API: `createRestSource`, контракт `SyncSource`.
-- **`db/`** — TypeORM: entities, repositories, migrations, `cli.ts`.
-- **`api/`** — Fastify: `routes/boards.ts`, `routes/util.ts`.
-- **`types/`** — типы внешнего API (responseBoardsList, responseThreadsList и т.д.).
+Слои: **bootstrap → composition root → modules → core**.
+
+- **`main.ts` / `cluster.ts`** — точки входа. В cluster-режиме primary
+  выполняет sync-луп и обрабатывает force_sync IPC, workers работают
+  только как API (`apiOnly`, sync-модуль исключён).
+- **`app/`** — bootstrap и composition root:
+  - `app.module.ts` — `buildApp`: DI-контейнер, Fastify (CORS, error
+    handler, 404), регистрация модулей, lifecycle (`initAll` / `shutdownAll`);
+  - `container.ts` — ленивый DI-контейнер на строковых токенах;
+  - `lifecycle.ts` — хуки `onInit` / `onShutdown` (reverse order);
+  - `tokens.ts` — токены зависимостей;
+  - `roles.ts` — сценарии запуска (monolith / api / sync loop) и graceful shutdown;
+  - `syncOptions.ts` — делегирование force_sync (syncService или IPC-запрос к primary).
+- **`modules/<domain>/`** — доменные модули (`health`, `boards`, `chat`,
+  `media`, `util`, `sync`). Паттерн: `<domain>.module.ts` — регистрация
+  (provide сервисов в контейнер + bind routes), `<domain>.routes.ts` —
+  тонкий HTTP-слой, `<domain>.service.ts` — бизнес-логика,
+  `<domain>.schemas.ts` — AJV-схемы. Правила слоёв:
+  routes → service → repository; доступ к чужому домену — только через
+  его сервис/DI-токен; репозитории приватны для `core/db` и `test-support/`
+  не используется в prod-коде (границы слоёв проверяет
+  `scripts/check-boundaries.mjs` — eslint `no-restricted-imports` не
+  матчит относительные импорты).
+- **`core/`** — инфраструктура:
+  - `config/`, `logger/`, `validation/`, `utils/`;
+  - `db/` — TypeORM: entities, repositories, migrations, `db.module.ts`, `cli.ts`;
+  - `media/` — хранение, хеши и приватность медиа;
+  - `serialization/` — сериализация постов для API.
+- **`sources/` + `types/`** — клиент внешнего API (REST) и его DTO-контракты.
+- **`cluster/`** — IPC primary↔workers и sync lock.
+- **`test-support/`** — хелперы тестов (temp DB, env); запрещён в prod-коде.
+
+Замечания:
+- Ошибки чат-ручек отвечают в форме `{ error }` (не глобальный
+  `{ ok: false, error }`) — wire-контракт сохранён намеренно.
+- Валидация — встроенный AJV Fastify; числовые query/params проверяются
+  через pattern-схемы (`core/validation`).
+- `reflect-metadata` подключён: entities используют TypeORM-декораторы.
 
 ---
 

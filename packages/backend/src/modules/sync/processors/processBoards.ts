@@ -14,6 +14,7 @@ export const processBoards = async (boards: ResponseBoard[], db: DbConnection) =
     const existing = await db.boards.findById(board.id);
     if (existing) {
       await db.boards.update(board);
+      updated += 1;
       if (existing.isPublic && board.is_public === false) {
         await db.media.stripLocalFilesForBoard(board.id);
       }

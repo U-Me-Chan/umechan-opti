@@ -338,7 +338,7 @@ export const dbModelChat = (dataSource: DataSource) => ({
       state.lastSeenPostId = Number(lastReply?.id ?? thread.id);
       state.lastSeenAt = ts;
       state.updatedAt = ts;
-      const saved = await repo.save(state);
+      await repo.save(state);
     }
   },
   setHidden: async (profileId: number, threadId: number, hidden: boolean) => {
