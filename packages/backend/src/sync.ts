@@ -1,5 +1,6 @@
 import "reflect-metadata";
-import { bootstrapSync, parseSyncFlags } from "./app/bootstrap";
+import { bootstrapSync, parseSyncFlags } from "@/app/bootstrap";
+import { ensureDatabaseUrl, printHelpIfRequested, versionLine } from "@/app/entrypoint";
 import { logger } from "@/core/logger";
 
 /**
@@ -11,27 +12,20 @@ import { logger } from "@/core/logger";
  * for the full startup story.
  */
 
-if (!process.env.DATABASE_URL) {
-  console.error("DATABASE_URL environment variable is required!");
-  process.exit(1);
-}
+ensureDatabaseUrl();
 
-if (process.argv.includes("--help")) {
-  const help = [
-    `${process.env.npm_package_name}@${process.env.npm_package_version}`,
-    "",
-    "Sync process: full sync loop + force_sync IPC server.",
-    "The REST API runs separately:",
-    "",
-    "  pnpm run start                    REST API process",
-    "  pnpm run start:sync               this process (full sync)",
-    "  pnpm run start:sync -- --no-full-sync   disable full sync (IPC only)",
-    "",
-    "For configuration look at .env.example file",
-  ];
-  console.log(help.join("\n"));
-  process.exit(0);
-}
+printHelpIfRequested([
+  versionLine(),
+  "",
+  "Sync process: full sync loop + force_sync IPC server.",
+  "The REST API runs separately:",
+  "",
+  "  pnpm run start                    REST API process",
+  "  pnpm run start:sync               this process (full sync)",
+  "  pnpm run start:sync -- --no-full-sync   disable full sync (IPC only)",
+  "",
+  "For configuration look at .env.example file",
+]);
 
 bootstrapSync(parseSyncFlags()).catch((err) => {
   logger.error(`Sync process failed: ${err}`);

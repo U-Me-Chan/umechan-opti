@@ -1,5 +1,6 @@
 import "reflect-metadata";
-import { bootstrapApi } from "./app/bootstrap";
+import { bootstrapApi } from "@/app/bootstrap";
+import { ensureDatabaseUrl, printHelpIfRequested, versionLine } from "@/app/entrypoint";
 import { logger } from "@/core/logger";
 
 /**
@@ -11,25 +12,18 @@ import { logger } from "@/core/logger";
  * startup story.
  */
 
-if (!process.env.DATABASE_URL) {
-  console.error("DATABASE_URL environment variable is required!");
-  process.exit(1);
-}
+ensureDatabaseUrl();
 
-if (process.argv.includes("--help")) {
-  const help = [
-    `${process.env.npm_package_name}@${process.env.npm_package_version}`,
-    "",
-    "REST API process. Sync runs separately:",
-    "",
-    "  pnpm run start:sync      full sync loop + force_sync IPC server",
-    "  pnpm run start           this process (REST API only)",
-    "",
-    "For configuration look at .env.example file",
-  ];
-  console.log(help.join("\n"));
-  process.exit(0);
-}
+printHelpIfRequested([
+  versionLine(),
+  "",
+  "REST API process. Sync runs separately:",
+  "",
+  "  pnpm run start:sync      full sync loop + force_sync IPC server",
+  "  pnpm run start           this process (REST API only)",
+  "",
+  "For configuration look at .env.example file",
+]);
 
 bootstrapApi().catch((err) => {
   logger.error(`API process failed: ${err}`);
