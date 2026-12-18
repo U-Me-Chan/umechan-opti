@@ -134,6 +134,30 @@ describe("boards api routes", () => {
       assert.equal(res.statusCode, 400);
     });
 
+    it("rejects limit above the page cap with 400", async () => {
+      const res = await fastify.inject({
+        method: "GET",
+        url: "/api/v2/board/tech/threads?limit=501",
+      });
+      assert.equal(res.statusCode, 400);
+    });
+
+    it("accepts limit at the page cap", async () => {
+      const res = await fastify.inject({
+        method: "GET",
+        url: "/api/v2/board/tech/threads?limit=500",
+      });
+      assert.equal(res.statusCode, 200);
+    });
+
+    it("rejects thread_size above the page cap with 400", async () => {
+      const res = await fastify.inject({
+        method: "GET",
+        url: "/api/v2/feed?thread_size=501",
+      });
+      assert.equal(res.statusCode, 400);
+    });
+
     it("accepts zero offset and valid pagination", async () => {
       const res = await fastify.inject({
         method: "GET",
