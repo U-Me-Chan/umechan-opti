@@ -1,8 +1,7 @@
-import { createApiServer } from "../api";
 import { createSyncService } from "../sync";
 import type { CreateSyncServiceReturn } from "../sync";
 import type { SyncLock } from "../cluster/syncLock";
-import type { FastifyInstance } from "fastify";
+import { buildApp, type AppModule } from "./app.module";
 import {
   apiDefaultListenHost,
   apiDefaultListenPort,
@@ -52,15 +51,15 @@ export const runApi = async (opts?: {
 }) => {
   const syncService =
     opts?.syncService ?? (opts?.apiOnly ? undefined : await createSyncService(pissykakaApi));
-  const { fastify, startListen } = await createApiServer(
-    opts?.listenPort ?? apiDefaultListenPort,
-    opts?.listenHost ?? apiDefaultListenHost,
-    { syncService, requestForceSync: opts?.requestForceSync },
-  );
-  await startListen();
+  const app = await buildApp({
+    listenPort: opts?.listenPort ?? apiDefaultListenPort,
+    listenHost: opts?.listenHost ?? apiDefaultListenHost,
+    sync: { syncService, requestForceSync: opts?.requestForceSync },
+  });
+  await app.startListen();
   // Graceful shutdown (cluster workers): stop accepting requests, then exit.
   registerShutdown(async () => {
-    await fastify.close();
+    await app.shutdown();
   });
 };
 
@@ -110,23 +109,22 @@ export const runMonolith = async (flags: AppFlags) => {
 
   let stopped = false;
   const syncService = await createSyncService(pissykakaApi);
-  let fastifyInstance: FastifyInstance | undefined;
+  let app: AppModule | undefined;
 
   if (!flags.noApiServer) {
-    const server = await createApiServer(
-      apiDefaultListenPort,
-      apiDefaultListenHost,
-      { syncService },
-    );
-    fastifyInstance = server.fastify;
-    await server.startListen();
+    app = await buildApp({
+      listenPort: apiDefaultListenPort,
+      listenHost: apiDefaultListenHost,
+      sync: { syncService },
+    });
+    await app.startListen();
   }
 
   // Graceful shutdown: stop the sync loop after the current operation and
   // drain in-flight HTTP requests before exiting.
   registerShutdown(async () => {
     stopped = true;
-    if (fastifyInstance) await fastifyInstance.close();
+    if (app) await app.shutdown();
   });
 
   await runSyncLoop(flags, syncService, undefined, { shouldStop: () => stopped });

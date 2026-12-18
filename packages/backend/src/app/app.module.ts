@@ -1,19 +1,49 @@
 import createFastify from "fastify";
 import fastifyCors from "@fastify/cors";
-import { createDbConnection } from "../db/connection";
+import type { FastifyInstance } from "fastify";
+import { createDbConnection, type DbConnection } from "../db/connection";
 import { logger } from "../core/logger";
-import { bindBoardsRoutes } from "./routes/boards";
-import { bindHealthRoutes } from "./routes/health";
-import { bindMediaRoutes } from "./routes/media";
-import { bindUtilRoutes } from "./routes/util";
-import type { ApiServerSyncOptions } from "./syncOptions";
+import { bindBoardsRoutes } from "../api/routes/boards";
+import { bindHealthRoutes } from "../api/routes/health";
+import { bindMediaRoutes } from "../api/routes/media";
+import { bindUtilRoutes } from "../api/routes/util";
+import type { ApiServerSyncOptions } from "../api/syncOptions";
+import { Container } from "./container";
+import { LifecycleRegistry } from "./lifecycle";
+import { Tokens } from "./tokens";
 
-export const createApiServer = async (
-  listenPort: number,
-  listenHost: string,
-  sync: ApiServerSyncOptions = {},
-) => {
-  const db = await createDbConnection();
+export type AppModuleOptions = {
+  listenPort: number;
+  listenHost: string;
+  /** Sync service / force-sync delegation; omit for API-only workers. */
+  sync?: ApiServerSyncOptions;
+};
+
+export type AppModule = {
+  fastify: FastifyInstance;
+  container: Container;
+  lifecycle: LifecycleRegistry;
+  startListen: () => Promise<void>;
+  /** Run lifecycle shutdown hooks (reverse order), then close the HTTP server. */
+  shutdown: () => Promise<void>;
+};
+
+/**
+ * Composition root (Nest-style AppModule).
+ *
+ * Builds the DI container, opens the database, wires the Fastify instance
+ * (CORS, error "filter", 404 handler) and binds every route module.
+ * Bootstrap (main.ts / cluster.ts) calls `startListen`; graceful shutdown
+ * goes through `shutdown`.
+ */
+export const buildApp = async (opts: AppModuleOptions): Promise<AppModule> => {
+  const container = new Container();
+  const lifecycle = new LifecycleRegistry();
+
+  const db: DbConnection = await createDbConnection();
+  container.provide(Tokens.DataSource, () => db.dataSource);
+  container.provide(Tokens.Db, () => db);
+
   const fastify = createFastify();
   fastify.register(fastifyCors, {
     origin: true,
@@ -47,7 +77,7 @@ export const createApiServer = async (
   bindMediaRoutes(fastify);
   logger.info("Media routes binded");
 
-  bindUtilRoutes(fastify, sync);
+  bindUtilRoutes(fastify, opts.sync ?? {});
   logger.info("Util routes binded");
 
   bindHealthRoutes(fastify, { db });
@@ -68,9 +98,14 @@ export const createApiServer = async (
       };
       fastify.server.once("error", onError);
       fastify.server.once("listening", onListening);
-      fastify.server.listen(listenPort, listenHost);
+      fastify.server.listen(opts.listenPort, opts.listenHost);
     });
   };
 
-  return { fastify, startListen };
+  const shutdown = async () => {
+    await lifecycle.shutdownAll();
+    await fastify.close();
+  };
+
+  return { fastify, container, lifecycle, startListen, shutdown };
 };

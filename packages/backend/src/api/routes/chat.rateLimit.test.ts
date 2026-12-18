@@ -1,5 +1,5 @@
 import { initTestDb, type TestDb } from "../../test-support/db";
-import { createApiServer } from "../server";
+import { buildApp } from "../../app/app.module";
 import type { FastifyInstance } from "fastify";
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
@@ -10,8 +10,8 @@ describe("chat identify rate limit", () => {
 
   before(async () => {
     db = await initTestDb();
-    const server = await createApiServer(0, "127.0.0.1", {});
-    fastify = server.fastify;
+    const app = await buildApp({ listenPort: 0, listenHost: "127.0.0.1" });
+    fastify = app.fastify;
     await fastify.ready();
   });
 
