@@ -5,7 +5,11 @@ export type EpdsResponseBoards = { items: EpdsBoard[] };
 export type EpdsResponseBoardThreads = { items: EpdsPost[]; count: number };
 export type EpdsResponseThread = { item: EpdsPost | null };
 export type EpdsResponseFeed = { items: EpdsPost[]; count: number };
-export type EpdsResponsePostById = { item: EpdsPost };
+// /v2/post/:id answers 200 { item: null } for unknown (or moderation-hidden)
+// posts, so item is nullable — same as board/thread responses.
+export type EpdsResponsePostById = { item: EpdsPost | null };
+// /v2/util/force_sync answers { ok: true } or { ok: false, error } (503/500).
+export type EpdsResponseForceSync = { ok: boolean; error?: string };
 export type EpdsResponseChatIdentify = { profileToken: string; ok: boolean };
 export type EpdsResponseChatThreads = { items: EpdsChatThread[]; hiddenItems: EpdsChatThread[]; count: number; folders: EpdsChatFolder[] };
 export type EpdsResponseChatThread = { item: EpdsPost };

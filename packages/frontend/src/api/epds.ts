@@ -10,6 +10,7 @@ import {
   EpdsResponseChatThread,
   EpdsResponseChatFolders,
   EpdsResponsePostById,
+  EpdsResponseForceSync,
   EpdsResponseThread,
   UnmodFlag,
 } from "@umechan/shared";
@@ -60,7 +61,7 @@ export const epdsApi = {
     return data;
   },
   forceSync: async (threadId: number) => {
-    const { data } = await epdsRequest.post<EpdsResponsePostById>(`/v2/util/force_sync`, { thread_id: threadId });
+    const { data } = await epdsRequest.post<EpdsResponseForceSync>(`/v2/util/force_sync`, { thread_id: threadId });
     return data;
   },
   chatIdentify: async (passphrase: string) => {

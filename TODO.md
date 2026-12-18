@@ -38,16 +38,18 @@
       `notFound()` на `item === null` на страницах борда и треда; типы
       `EpdsResponseBoard`/`EpdsResponseThread` в shared теперь честно
       nullable (как и есть на проводе).
-- [ ] **`EpdsResponsePostById` тоже врёт про `null`.** `/v2/post/:id`
-      отвечает `200 {item: serializePost(null)}` = `{item: null}`, а тип
-      объявлен `{ item: EpdsPost }`. Фронтенд использует дженерик-хелпер
-      `post<n>` в `api/epds.ts` — прежде чем менять тип, проверить всех
-      консьюмеров (могут понадобиться guard'ы).
-- [ ] **Семантика `thread_size` — проверить намеренность.**
-      `threads.getByBoardTag`/`feed.getAll` берут `take(threadSize) ORDER BY
-      id DESC` и реверсируют — т.е. возвращают **последние** N ответов,
-      а не первые. Задокументировано в тестах (`apis.test.ts`), но если
-      legacy-поведение было «первые N» — это баг.
+- [x] ~~**`EpdsResponsePostById` тоже врёт про `null`.**~~ Закрыто:
+      `/v2/post/:id` отвечает `200 {item: null}` для неизвестного/скрытого
+      поста. Тип в shared стал nullable; `forceSync` получил собственный
+      честный тип `EpdsResponseForceSync` (`{ ok, error? }` — раньше
+      использовал `EpdsResponsePostById`); хук `PostPointer` не кэширует
+      `null` и не рендерит его (popover остаётся пустым).
+- [x] ~~**Семантика `thread_size` — проверить намеренность.**~~ Проверено —
+      поведение намеренное: `take(threadSize) ORDER BY id DESC` + `reverse`
+      присутствует с самой первой реализации (`1bad282`, дек 2025), ASC-вариант
+      не существовал ни в одной ревизии. Это «последние N (самых свежих)
+      ответов» — стандартный форумный паттерн. Задокументировано комментариями
+      в `apis.ts` (оба места) и в тестах (`apis.test.ts`).
 
 ## Docker / infra
 
@@ -74,5 +76,6 @@
 
 _Сгенерировано по итогам рефакторингов P2P-removal → Phases 0–8 → Variant B →
 Docker-fixes → Variant C (types) → `@/` alias → test/ tree → TODO-remediation
-(`8d2ee9d`, `9cf4c87`, `0b53e38`, `20a2e2f`, `db4065d`, `2c32c07`).
+(`8d2ee9d`…`2c32c07`) → находки-миноры (types `EpdsResponsePostById`/`EpdsResponseForceSync`,
+документация `thread_size`).
 Дата: 2026-12-18._

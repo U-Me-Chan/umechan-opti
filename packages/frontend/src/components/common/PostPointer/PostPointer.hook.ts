@@ -26,6 +26,12 @@ export const usePostPointer = (postId: number, isUnmod: UnmodFlag) => {
       setIsLoading(true);
       epdsApi.getPost(postId, isUnmod)
         .then(({ item: responsePost }) => {
+          if (responsePost === null) {
+            // Unknown post (or hidden by moderation): keep the popover empty
+            // instead of caching and rendering a null post.
+            setPost(undefined);
+            return;
+          }
           postsStorage[postId] = responsePost;
           setPost(responsePost);
         })

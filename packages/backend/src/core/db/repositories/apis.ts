@@ -67,6 +67,9 @@ export const dbModelApis = (dataSource: DataSource) => ({
         .getMany();
 
       for (const thread of threads) {
+        // threadSize caps replies at the LAST N (most recent) ones: take()
+        // runs DESC, then reverse() restores chronological order. Legacy
+        // behaviour since the first implementation - intentional, keep as is.
         const replies = await postRepository
           .createQueryBuilder("reply")
           .leftJoinAndSelect("reply.media", "media")
@@ -136,6 +139,9 @@ export const dbModelApis = (dataSource: DataSource) => ({
         .getMany();
 
       for (const thread of threads) {
+        // threadSize caps replies at the LAST N (most recent) ones: take()
+        // runs DESC, then reverse() restores chronological order. Legacy
+        // behaviour since the first implementation - intentional, keep as is.
         const replies = await postRepository
           .createQueryBuilder("reply")
           .leftJoinAndSelect("reply.media", "media")
