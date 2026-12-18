@@ -13,8 +13,8 @@ import fs from "node:fs";
 // Resolve relative SQLite paths against the package root (packages/backend),
 // not the process CWD, so `file:./dev.db` means the same thing whether the
 // app is started from the monorepo root or from packages/backend.
-// Compiled layout is dist/core/db/dataSource.js -> three levels up.
-const PACKAGE_ROOT = path.resolve(__dirname, "..", "..", "..");
+// Compiled layout is dist/src/core/db/dataSource.js -> four levels up.
+const PACKAGE_ROOT = path.resolve(__dirname, "..", "..", "..", "..");
 
 const getDatabasePath = (): string => {
   const dbUrl = process.env.DATABASE_URL ?? "file:./dev.db";
