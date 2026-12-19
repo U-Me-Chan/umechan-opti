@@ -1,33 +1,37 @@
 import { Box } from "@/components/layout/Box/Box";
-import { FC } from "react";
+import { FC, memo } from "react";
 import styles from "./styles.module.css";
 import clsx from "clsx";
 
 type Props = {
+  threadId: number;
   chatTitle: string;
   unreadCount: number;
   chatPictureUrl: string;
-  lastMessage: {
-    text: string;
-    author: string;
-    dateTime: string;
-  };
+  lastDateTime: string;
+  lastAuthor: string;
+  lastText: string;
   isOpened: boolean;
-  onClick: () => void;
+  onSelect: (threadId: number) => void;
 }
 
-export const ChatPane: FC<Props> = (props) => {
+// memo with primitive props: the roster re-renders on every unread poll,
+// panes whose data did not change must not re-render.
+export const ChatPane: FC<Props> = memo(function ChatPane(props: Props) {
   const {
+    threadId,
     chatTitle,
     unreadCount,
     chatPictureUrl,
-    lastMessage,
+    lastDateTime,
+    lastAuthor,
+    lastText,
     isOpened,
-    onClick,
+    onSelect,
   } = props;
 
   return (
-    <Box className={clsx(styles.root, isOpened && styles.rootOpened)} flexDirection="row" gap="8px" style={{ maxWidth: '100%' }} onClick={onClick}>
+    <Box className={clsx(styles.root, isOpened && styles.rootOpened)} flexDirection="row" gap="8px" style={{ maxWidth: '100%' }} onClick={() => onSelect(threadId)}>
       <div className={styles.picture}>
         {Boolean(chatPictureUrl) && (
           <img src={chatPictureUrl} alt="chat picture" className={styles.pictureImg} loading="lazy" decoding="async" width={48} height={48} />
@@ -35,7 +39,7 @@ export const ChatPane: FC<Props> = (props) => {
       </div>
 
       <span className={styles.datetime}>
-        {lastMessage.dateTime}
+        {lastDateTime}
       </span>
 
       {Boolean(unreadCount) && (
@@ -48,9 +52,9 @@ export const ChatPane: FC<Props> = (props) => {
         <b className={clsx(styles.ellipsis, styles.title)}>{chatTitle}</b>
 
         <Box flexDirection="row" gap="4px" style={{ width: '100%' }}>
-          <span className={styles.ellipsis}>{lastMessage.author}: {lastMessage.text}</span>
+          <span className={styles.ellipsis}>{lastAuthor}: {lastText}</span>
         </Box>
       </Box>
     </Box>
   );
-}
+})

@@ -31,6 +31,10 @@ export const ChatRoster: FC = () => {
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const fillViewportScheduledRef = useRef(false);
 
+  // Stable identity: ChatPane is memoized and must not re-render when the
+  // roster state changes but the pane data did not.
+  const handleSelect = useCallback((threadId: number) => loadThread(threadId), [loadThread]);
+
   const onScrollContainerRef = useCallback(
     (el: HTMLDivElement | null) => {
       scrollRef.current = el;
@@ -102,16 +106,15 @@ export const ChatRoster: FC = () => {
             {group.items.map((thread) => (
               <ChatPane
                 key={thread.id}
-                chatPictureUrl={thread.firstPicture?.urlPreview || ""}
+                threadId={thread.id}
                 chatTitle={thread.displayTitle}
                 isOpened={selectedThreadId === thread.id}
-                onClick={() => loadThread(thread.id)}
                 unreadCount={thread.unreadCounter}
-                lastMessage={{
-                  dateTime: formatChatDateTime(thread.timestamp),
-                  author: thread.lastReplyAuthor || thread.poster || "...",
-                  text: thread.lastReplyTruncatedText || "...",
-                }}
+                onSelect={handleSelect}
+                chatPictureUrl={thread.firstPicture?.urlPreview || ""}
+                lastDateTime={formatChatDateTime(thread.timestamp)}
+                lastAuthor={thread.lastReplyAuthor || thread.poster || "..."}
+                lastText={thread.lastReplyTruncatedText || "..."}
               />
             ))}
           </Box>

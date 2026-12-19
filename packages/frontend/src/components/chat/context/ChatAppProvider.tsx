@@ -22,6 +22,8 @@ type Props = PropsWithChildren & {
 };
 
 const BOARDS_UNREAD_POLL_MS = 5000;
+/** Hidden tabs poll much less often: the UI is not visible, we only need the unread sound. */
+const HIDDEN_BOARDS_UNREAD_POLL_MS = 30000;
 const UNREAD_SOUND_PATH = "/sounds/chat-unread.mp3";
 
 const playUnreadSound = () => {
@@ -291,7 +293,7 @@ export const ChatAppProvider: FC<Props> = ({ unmod, children }) => {
     });
   }, [unmod]);
 
-  const pollBoardsUnread = useCallback(async () => {
+  const pollBoardsUnread = useCallback(async (full: boolean) => {
     if (!profileTokenRef.current || selectBoardInFlightRef.current) return;
 
     const items = await refreshBoardsList();
@@ -311,6 +313,10 @@ export const ChatAppProvider: FC<Props> = ({ unmod, children }) => {
       prevUnreadThreadsByBoardTagRef.current[board.tag] = count;
 
       if (count <= 0) continue;
+
+      // While the tab is hidden we only track unread counts (for the sound);
+      // roster/thread reloads run on the full poll when the tab is visible.
+      if (!full) continue;
 
       const isActiveBoard = board.tag === activeTag;
       if (!isActiveBoard && count === prevCount) continue;
@@ -355,13 +361,33 @@ export const ChatAppProvider: FC<Props> = ({ unmod, children }) => {
   useEffect(() => {
     if (!profileToken) return;
 
-    const tick = () => {
-      void pollBoardsUnread();
+    let intervalId: number | undefined;
+
+    const startPolling = () => {
+      window.clearInterval(intervalId);
+      const visible = document.visibilityState === "visible";
+      const delay = visible ? BOARDS_UNREAD_POLL_MS : HIDDEN_BOARDS_UNREAD_POLL_MS;
+      intervalId = window.setInterval(() => {
+        void pollBoardsUnread(document.visibilityState === "visible");
+      }, delay);
     };
 
-    tick();
-    const intervalId = window.setInterval(tick, BOARDS_UNREAD_POLL_MS);
-    return () => window.clearInterval(intervalId);
+    const onVisibilityChange = () => {
+      if (document.visibilityState === "visible") {
+        // Catch up immediately: the hidden-tab polls skipped roster reloads.
+        void pollBoardsUnread(true);
+      }
+      startPolling();
+    };
+
+    void pollBoardsUnread(document.visibilityState === "visible");
+    startPolling();
+    document.addEventListener("visibilitychange", onVisibilityChange);
+
+    return () => {
+      window.clearInterval(intervalId);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+    };
   }, [profileToken, pollBoardsUnread]);
 
   useEffect(() => {

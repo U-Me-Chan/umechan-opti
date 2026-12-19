@@ -3,14 +3,17 @@ import { PostMedia } from "@/components/common/PostMedia/PostMedia";
 import { Box } from "@/components/layout/Box/Box";
 import { formatDateTime } from "@/types/formatDateTime";
 import { ChatMessage } from "@/utils/chatViewModel";
-import { FC } from "react";
+import { FC, memo } from "react";
 
 type Props = {
   message: ChatMessage;
   onQuoteClick: (messageId: number) => void;
 };
 
-export const Message: FC<Props> = ({ message, onQuoteClick }: Props) => {
+// memo: `message` objects are stable (built once per selected thread) and
+// onQuoteClick is a stable callback, so a message subtree only re-renders
+// when its own data changes.
+export const Message: FC<Props> = memo(function Message({ message, onQuoteClick }: Props) {
   return (
     <Box flexDirection="column" gap="6px" style={{ width: 'fit-content', maxWidth: 'calc(100vw - 364px)' }}>
       <Box flexDirection="column" gap="6px" style={{ width: 'fit-content' }}>
@@ -50,4 +53,4 @@ export const Message: FC<Props> = ({ message, onQuoteClick }: Props) => {
       </Box>
     </Box>
   );
-};
+});
