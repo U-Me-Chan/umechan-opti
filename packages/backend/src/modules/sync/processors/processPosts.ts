@@ -84,7 +84,11 @@ const collectMediaItems = (
   return mediaItems;
 };
 
-export const processPosts = async (posts: ResponsePost[], db: DbConnection) => {
+export const processPosts = async (
+  posts: ResponsePost[],
+  db: DbConnection,
+  runId?: string,
+) => {
   measureTime("db check posts", "start");
   let created = 0;
   let updated = 0;
@@ -111,7 +115,7 @@ export const processPosts = async (posts: ResponsePost[], db: DbConnection) => {
       uniquePosts.map((post) => post.id),
     );
 
-    await db.posts.syncPostsAndMedia(uniquePosts, syncedMedia);
+    await db.posts.syncPostsAndMedia(uniquePosts, syncedMedia, runId);
   }
 
   const postCheckTimeTaken = measureTime("db check posts", "end");

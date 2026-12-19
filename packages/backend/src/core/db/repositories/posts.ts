@@ -5,6 +5,9 @@ import { Media } from "@/core/db/entities/Media";
 import { Post } from "@/core/db/entities/Post";
 import { deleteFilesForMedia } from "@/core/media/storage";
 import { mediaSyncIdFromNaturalKey } from "@/core/utils/syncIds";
+import { diffColumns, snapshotColumns } from "@/core/db/journal/diff";
+import { insertJournalEntries, newRunId } from "@/core/db/journal/journal";
+import type { JournalEntry } from "@/core/db/journal/journal.types";
 
 const stickyBlockedFromResponse = (post: ResponsePost) => ({
   isSticky: Boolean(post.is_sticky),
@@ -23,6 +26,28 @@ const chunkArray = <T>(items: T[], chunkSize: number): T[][] => {
   }
   return chunks;
 };
+
+/**
+ * The Post columns the sync upserts. This is also the exact set of columns the
+ * change journal diffs, so the upsert list and the journal list can never drift
+ * apart.
+ */
+const POST_SYNC_COLUMNS = [
+  "boardId",
+  "poster",
+  "posterVerified",
+  "message",
+  "messageTruncated",
+  "subject",
+  "timestamp",
+  "parentId",
+  "updatedAt",
+  "isSticky",
+  "isBlocked",
+];
+
+/** The Media columns the change journal records. */
+const MEDIA_JOURNALED_COLUMNS = ["urlOrigin", "urlPreview", "mediaType", "postId"];
 
 const postRowFromResponse = (post: ResponsePost) => ({
   id: post.id,
@@ -138,28 +163,18 @@ export const dbModelPosts = (dataSource: DataSource) => ({
         .insert()
         .into(Post)
         .values(chunk.map((post) => postRowFromResponse(post)))
-        .orUpdate(
-          [
-            "boardId",
-            "poster",
-            "posterVerified",
-            "message",
-            "messageTruncated",
-            "subject",
-            "timestamp",
-            "parentId",
-            "updatedAt",
-            "isSticky",
-            "isBlocked",
-          ],
-          ["id"],
-        )
+        .orUpdate(POST_SYNC_COLUMNS, ["id"])
         .execute();
     }
   },
-  syncPostsAndMedia: async (posts: ResponsePost[], mediaItems: SyncedMediaInput[]) => {
+  syncPostsAndMedia: async (
+    posts: ResponsePost[],
+    mediaItems: SyncedMediaInput[],
+    runId?: string,
+  ) => {
     if (!posts.length) return;
 
+    const effectiveRunId = runId ?? newRunId();
     const now = Date.now();
     const mediaByPostId = new Map<number, SyncedMediaInput[]>();
     for (const item of mediaItems) {
@@ -168,29 +183,40 @@ export const dbModelPosts = (dataSource: DataSource) => ({
       mediaByPostId.set(item.postId, bucket);
     }
 
+    const journalEntries: JournalEntry[] = [];
+
     await dataSource.transaction(async (manager) => {
+      // Capture the previous values of every post BEFORE the upsert overwrites
+      // them, so the journal can record exactly what the sync is about to
+      // change (a post moved between boards, an edited message, ...). Brand-new
+      // posts have no previous data and are intentionally not journaled.
+      const existingPostById = new Map<number, Post>();
+      for (const chunk of chunkArray(posts.map((post) => post.id), SQL_IN_CHUNK_SIZE)) {
+        const rows = await manager.getRepository(Post).find({ where: { id: In(chunk) } });
+        for (const row of rows) existingPostById.set(Number(row.id), row);
+      }
+
       for (const postChunk of chunkArray(posts, SQL_UPSERT_CHUNK_SIZE)) {
+        for (const post of postChunk) {
+          const existing = existingPostById.get(post.id);
+          if (!existing) continue;
+          const changes = diffColumns(existing, postRowFromResponse(post), POST_SYNC_COLUMNS);
+          if (changes) {
+            journalEntries.push({
+              tableName: "Post",
+              recordKey: String(post.id),
+              op: "UPDATE",
+              changes,
+            });
+          }
+        }
+
         await manager
           .createQueryBuilder()
           .insert()
           .into(Post)
           .values(postChunk.map((post) => postRowFromResponse(post)))
-          .orUpdate(
-            [
-              "boardId",
-              "poster",
-              "posterVerified",
-              "message",
-              "messageTruncated",
-              "subject",
-              "timestamp",
-              "parentId",
-              "updatedAt",
-              "isSticky",
-              "isBlocked",
-            ],
-            ["id"],
-          )
+          .orUpdate(POST_SYNC_COLUMNS, ["id"])
           .execute();
 
         const postIds = postChunk.map((post) => post.id);
@@ -217,6 +243,24 @@ export const dbModelPosts = (dataSource: DataSource) => ({
           keepSyncIds.add(syncId);
           const updatedAt = now;
           if (existing) {
+            const changes = diffColumns(
+              existing,
+              {
+                urlOrigin: item.link,
+                urlPreview: item.preview,
+                mediaType: item.mediaType,
+                postId: item.postId,
+              },
+              MEDIA_JOURNALED_COLUMNS,
+            );
+            if (changes) {
+              journalEntries.push({
+                tableName: "Media",
+                recordKey: String(existing.id),
+                op: "UPDATE",
+                changes,
+              });
+            }
             await manager.getRepository(Media).update(
               { id: existing.id },
               {
@@ -252,10 +296,22 @@ export const dbModelPosts = (dataSource: DataSource) => ({
 
         for (const existing of existingMedia) {
           if (keepSyncIds.has(existing.syncId)) continue;
+          // The upstream dropped this media row: snapshot its old values before
+          // removing it, so they are not lost forever.
+          journalEntries.push({
+            tableName: "Media",
+            recordKey: String(existing.id),
+            op: "DELETE",
+            changes: snapshotColumns(existing, MEDIA_JOURNALED_COLUMNS),
+          });
           await deleteFilesForMedia(existing);
           await manager.getRepository(Media).delete({ id: existing.id });
         }
       }
+
+      // Written inside the same transaction as the upserts, so the journal and
+      // the data stay consistent even if one of them fails.
+      await insertJournalEntries(manager, journalEntries, effectiveRunId);
     });
   },
 });

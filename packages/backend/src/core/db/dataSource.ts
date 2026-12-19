@@ -7,6 +7,7 @@ import { ChatProfile } from "./entities/ChatProfile";
 import { ProfileThreadState } from "./entities/ProfileThreadState";
 import { ChatFolder } from "./entities/ChatFolder";
 import { ProfileOwnPost } from "./entities/ProfileOwnPost";
+import { SyncChangeJournal } from "./entities/SyncChangeJournal";
 import path from "path";
 import fs from "node:fs";
 
@@ -39,6 +40,7 @@ export const AppDataSource = new DataSource({
     ProfileThreadState,
     ChatFolder,
     ProfileOwnPost,
+    SyncChangeJournal,
   ],
   migrations: [path.join(__dirname, "migrations", "*.{ts,js}")],
   synchronize: false,

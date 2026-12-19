@@ -4,6 +4,7 @@ import { logger } from "@/core/logger";
 import { getFullThreads, getFullThreadsV2 } from "./getFullThreads";
 import { processBoards } from "./processors/processBoards";
 import { processPosts } from "./processors/processPosts";
+import { newRunId } from "@/core/db/journal/journal";
 
 export const createSyncService = async (baseUrl: string) => {
   const source = createRestSource({ baseUrl });
@@ -12,14 +13,15 @@ export const createSyncService = async (baseUrl: string) => {
   let isFirstFullSync = true;
 
   const updateAll = async () => {
+    const runId = newRunId();
     if (isFirstFullSync) {
       isFirstFullSync = false;
       logger.info("Full sync (initial via getFullThreads, no heuristics)...");
       const { boards, fullThreads } = await getFullThreads(source);
       logger.info("Update database (boards)...");
-      await processBoards(boards, db);
+      await processBoards(boards, db, runId);
       logger.info(`Update database (posts), threads=${fullThreads.length}...`);
-      await processPosts(fullThreads, db);
+      await processPosts(fullThreads, db, runId);
       return;
     }
 
@@ -27,11 +29,11 @@ export const createSyncService = async (baseUrl: string) => {
     await getFullThreadsV2(source, {
       onBoards: async (boards) => {
         logger.info("Update database (boards)...");
-        await processBoards(boards, db);
+        await processBoards(boards, db, runId);
       },
       onFullThread: async (thread) => {
         logger.debug(`Update database (posts), thread id=${thread.id}`);
-        await processPosts([thread], db);
+        await processPosts([thread], db, runId);
       },
     }, db);
   };
@@ -43,7 +45,7 @@ export const createSyncService = async (baseUrl: string) => {
     logger.info(`Partial sync: fetch thread ${threadId}...`);
     const thread = await source.getThreadPostsList({ threadId });
     logger.info("Update database (posts, single thread)...");
-    await processPosts([thread], db);
+    await processPosts([thread], db, newRunId());
   };
 
   return { updateAll, updatePartial };
