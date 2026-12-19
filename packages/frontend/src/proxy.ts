@@ -10,7 +10,12 @@ export async function proxy(request: NextRequest) {
 
   if (pathname.startsWith('/metrics')) {
     if (request.headers.get('Authorization') !== process.env.METRICS_PASSWORD) {
-      return Response.error();
+      // Proper 401 instead of Response.error(): the client sees a real
+      // HTTP status and the Basic challenge instead of a network error.
+      return new Response('Unauthorized', {
+        status: 401,
+        headers: { 'WWW-Authenticate': 'Basic' },
+      });
     }
 
     const responseString = [
