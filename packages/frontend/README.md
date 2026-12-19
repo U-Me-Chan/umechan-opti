@@ -29,7 +29,6 @@ packages/frontend/
       page.tsx           # главная
       feed/              # /feed
       board/[board_tag]/ # доски и треды
-      moderka/           # модераторские страницы (под фича-флагом)
     api/                 # клиенты к epds/pissykaka
     components/          # layout + common UI + провайдеры
     utils/               # форматтеры, контексты, энрихеры, пр.
@@ -56,7 +55,6 @@ cp .env.example .env.local
 - `NEXT_PUBLIC_FRONT_BASEURL` — базовый URL фронтенда (используется пагинатором).
 - `NEXT_PUBLIC_PAGINATOR_MAX_ITEMS` — максимальное число элементов пагинации.
 - `NEXT_PUBLIC_CHAN_NAME` — имя борды (попадает в `<title>` и навигацию).
-- `NEXT_PUBLIC_FEATURE_FLAG_MODERKA` — включает/выключает раздел модерации.
 
 ---
 

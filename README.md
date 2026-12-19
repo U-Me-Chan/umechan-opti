@@ -112,7 +112,6 @@ cp packages/frontend/.env.example packages/frontend/.env.local
 - **NEXT_PUBLIC_FRONT_BASEURL** — базовый URL фронтенда (используется пагинатором).
 - **NEXT_PUBLIC_PAGINATOR_MAX_ITEMS** — максимальное число элементов пагинации.
 - **NEXT_PUBLIC_CHAN_NAME** — отображаемое имя инстанса (title сайта).
-- **NEXT_PUBLIC_FEATURE_FLAG_MODERKA** — фича‑флаг для модераторских страниц.
 - **METRICS_PASSWORD** — пароль для доступа к метрикам (если фронт их запрашивает).
 
 ---
