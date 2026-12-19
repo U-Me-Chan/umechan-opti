@@ -144,11 +144,12 @@ packages/backend/src/
   api.ts                 # entrypoint: HTTP API процесс
   sync.ts                # entrypoint: sync процесс (full sync loop + IPC server)
   app/
-    app.module.ts        # базовый класс AppModule: общий lifecycle-контракт (run/start/stop)
-    api.app.module.ts    # ApiAppModule: Fastify + DI + регистрация модулей (REST-процесс)
-    sync.app.module.ts   # SyncAppModule: sync-луп + force_sync IPC server
-    lifecycle.ts         # хуки onInit / onShutdown + wiring shutdown-сигналов
-    app.types.ts         # типы слоя приложения
+    app.abstract.ts        # базовый класс AppModule: общий lifecycle-контракт (run/start/stop)
+    api.app.module.ts      # ApiAppModule: Fastify + DI + регистрация модулей (REST-процесс)
+    sync.app.module.ts     # SyncAppModule: sync-луп + force_sync IPC server
+    lifecycle.abstract.ts  # хуки onInit / onShutdown + wiring shutdown-сигналов
+    entrypoint.utils.ts    # общие хелперы точек входа (guard, --help)
+    app.types.ts           # типы слоя приложения
   ipc/
     client.ts            # requestForceSync(threadId) — клиент для API
     server.ts            # UDS-сервер force_sync для sync-процесса

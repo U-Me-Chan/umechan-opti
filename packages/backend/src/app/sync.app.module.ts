@@ -14,7 +14,7 @@ import type { CreateSyncServiceReturn } from "@/modules/sync";
 import { startForceSyncServer } from "@/ipc/server";
 import type { ForceSyncServer } from "@/ipc/server";
 import type { SyncAppOptions } from "./app.types";
-import { AppModule } from "./app.module";
+import { AppModule } from "./app.abstract";
 
 /**
  * Composition root of the sync process (process 2 of 2).
@@ -22,19 +22,18 @@ import { AppModule } from "./app.module";
  * Owns the full sync loop (initial + periodic) and the force_sync IPC
  * server the REST API process talks to over a Unix domain socket
  * (src/ipc/). All upstream-API writes go through this process. See the
- * startup-story map in app.module.ts.
+ * base class contract in app.abstract.ts.
  */
-
-/** CLI flags of the sync process. */
-export const parseSyncFlags = (): SyncAppOptions => ({
-  noFullSync: process.argv.includes("--no-full-sync"),
-});
 
 export class SyncAppModule extends AppModule {
   private stopped = false;
   private server?: ForceSyncServer;
 
-  constructor(private readonly opts: SyncAppOptions = {}) {
+  constructor(
+    private readonly opts: SyncAppOptions = {
+      noFullSync: process.argv.includes("--no-full-sync"),
+    },
+  ) {
     super();
   }
 

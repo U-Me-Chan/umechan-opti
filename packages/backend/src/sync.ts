@@ -1,6 +1,6 @@
 import "reflect-metadata";
-import { SyncAppModule, parseSyncFlags } from "@/app/sync.app.module";
-import { ensureDatabaseUrl, printHelpIfRequested, versionLine } from "@/app/entrypoint";
+import { SyncAppModule } from "@/app/sync.app.module";
+import { ensureDatabaseUrl, printHelpIfRequested, versionLine } from "@/app/entrypoint.utils";
 import { logger } from "@/core/logger";
 
 /**
@@ -8,8 +8,8 @@ import { logger } from "@/core/logger";
  *
  * Owns the full sync loop (initial + periodic) and the force_sync IPC
  * server the REST API process talks to over a Unix domain socket (src/ipc/).
- * All upstream-API writes go through this process. See the startup-story
- * map in src/app/api.app.module.ts.
+ * All upstream-API writes go through this process. See
+ * src/app/app.abstract.ts for the shared process lifecycle contract.
  */
 
 ensureDatabaseUrl();
@@ -27,7 +27,7 @@ printHelpIfRequested([
   "For configuration look at .env.example file",
 ]);
 
-new SyncAppModule(parseSyncFlags())
+new SyncAppModule()
   .run()
   .catch((err) => {
     logger.error(`Sync process failed: ${err}`);

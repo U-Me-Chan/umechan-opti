@@ -109,12 +109,12 @@ cp .env.example .env
 Два независимых процесса с общей SQLite. Новый человек читает `src/api.ts`
 или `src/sync.ts` (guard `DATABASE_URL`, `--help` и `new XAppModule().run()`),
 затем файл своего процесса — `src/app/api.app.module.ts` /
-`src/app/sync.app.module.ts`, — и базовый класс `src/app/app.module.ts`
+`src/app/sync.app.module.ts`, — и базовый класс `src/app/app.abstract.ts`
 с общим контрактом жизненного цикла.
 
 ```text
 API-процесс  (node dist/src/api.js)            Sync-процесс (node dist/src/sync.js)
-  new ApiAppModule().run()                       new SyncAppModule(flags).run()
+  new ApiAppModule().run()                       new SyncAppModule().run()
   run() = start → сигналы → ждать → shutdown     (тот же контракт — базовый AppModule)
   start: Container → Fastify (CORS, error,       start: openDatabase (+migrations)
   404) → modules [boards, chat, media, util,     → createSyncService
@@ -142,15 +142,17 @@ API-процесс  (node dist/src/api.js)            Sync-процесс (node 
   full sync loop, зеркалит медиа и держит force_sync IPC server
   (Unix domain socket). SQLite одна на обоих; записи сериализует SyncLock.
 - **`app/`** — composition root:
-  - `app.module.ts` — базовый класс `AppModule`: общий контракт
+  - `app.abstract.ts` — базовый класс `AppModule`: общий контракт
     жизненного цикла обоих процессов (`run` = start → сигналы → ждать →
-    shutdown), идемпотентный `shutdown` и карта запуска;
+    shutdown), идемпотентный `shutdown`;
   - `api.app.module.ts` — `ApiAppModule`: DI-контейнер, Fastify (CORS,
     error handler, 404), регистрация модулей, listen;
   - `sync.app.module.ts` — `SyncAppModule`: открытие БД, syncService,
     force_sync IPC server, sync-луп (фоновый);
-  - `lifecycle.ts` — `LifecycleRegistry` (хуки `onInit` / `onShutdown`,
-    reverse order) + навешивание shutdown-сигналов;
+  - `lifecycle.abstract.ts` — `LifecycleRegistry` (хуки `onInit` /
+    `onShutdown`, reverse order) + навешивание shutdown-сигналов;
+  - `entrypoint.utils.ts` — общие хелперы точек входа (`DATABASE_URL`
+    guard, `--help`, версия);
   - `app.types.ts` — типы слоя приложения (ApiAppOptions, SyncAppOptions,
     AppLifecycle, sync-опции).
 - **`modules/<domain>/`** — доменные модули (`health`, `boards`, `chat`,

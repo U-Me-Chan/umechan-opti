@@ -10,7 +10,7 @@ import { registerHealthModule } from "@/modules/health/health.module";
 import { registerMediaModule } from "@/modules/media/media.module";
 import { registerUtilModule } from "@/modules/util/util.module";
 import type { ApiAppOptions } from "./app.types";
-import { AppModule } from "./app.module";
+import { AppModule } from "./app.abstract";
 
 /**
  * Composition root of the API process.
@@ -18,7 +18,7 @@ import { AppModule } from "./app.module";
  * Builds the DI container, wires the Fastify instance (CORS, error
  * "filter", 404 handler) and binds every route module. The database is
  * opened lazily on first repository resolution. `start` also listens;
- * the api.ts entry calls `run`. See app.module.ts for the startup map.
+ * the api.ts entry calls `run`. See app.abstract.ts for the base class contract.
  */
 export class ApiAppModule extends AppModule {
   private readonly container = new Container();

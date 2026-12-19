@@ -1,30 +1,4 @@
-import { LifecycleRegistry, registerShutdown } from "./lifecycle";
-
-/**
- * Startup story — the whole map in one place.
- *
- * The backend runs as TWO independent processes sharing one SQLite
- * database; they talk over a Unix domain socket (src/ipc/):
- *
- * api (src/api.ts → ApiAppModule, api.app.module.ts):
- *   guard DATABASE_URL → start (DI container + Fastify + route modules)
- *   → listen → graceful shutdown
- *   Serves REST only. force_sync requests are delegated to the sync
- *   process over the IPC socket (never blocks the event loop with sync).
- *
- * sync (src/sync.ts → SyncAppModule, sync.app.module.ts):
- *   guard DATABASE_URL → start (openDatabase with migrations →
- *   createSyncService → startForceSyncServer → sync loop)
- *   Owns ALL database writes from the upstream API.
- *
- * Both processes share one lifecycle contract (this base class):
- * `run()` = start → wire shutdown signals → wait → shutdown.
- *
- * Migration policy: both entries auto-migrate on first DB open (TypeORM
- * migrations are idempotent and lock-guarded); `pnpm run migrate` and the
- * Docker init service run them explicitly. SKIP_MIGRATIONS=1 disables
- * auto-migration (consumed via core/config).
- */
+import { LifecycleRegistry } from "./lifecycle.abstract";
 
 /**
  * Base class for the two process compositions (api / sync).
@@ -67,7 +41,7 @@ export abstract class AppModule {
    */
   async run(): Promise<void> {
     await this.start();
-    registerShutdown(() => this.shutdown());
+    this.lifecycle.registerShutdown(() => this.shutdown());
     await this.stoppedPromise;
   }
 }

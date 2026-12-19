@@ -7,4 +7,5 @@ data/*.db-*
 package-lock.json
 dev.db
 *.db-*
+*.db.*
 media-data/
