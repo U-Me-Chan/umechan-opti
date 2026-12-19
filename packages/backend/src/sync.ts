@@ -1,5 +1,5 @@
 import "reflect-metadata";
-import { bootstrapSync, parseSyncFlags } from "@/app/sync.app.module";
+import { SyncAppModule, parseSyncFlags } from "@/app/sync.app.module";
 import { ensureDatabaseUrl, printHelpIfRequested, versionLine } from "@/app/entrypoint";
 import { logger } from "@/core/logger";
 
@@ -27,7 +27,9 @@ printHelpIfRequested([
   "For configuration look at .env.example file",
 ]);
 
-bootstrapSync(parseSyncFlags()).catch((err) => {
-  logger.error(`Sync process failed: ${err}`);
-  process.exit(1);
-});
+new SyncAppModule(parseSyncFlags())
+  .run()
+  .catch((err) => {
+    logger.error(`Sync process failed: ${err}`);
+    process.exit(1);
+  });

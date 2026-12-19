@@ -1,6 +1,7 @@
 import "reflect-metadata";
-import { bootstrapApi } from "@/app/api.app.module";
+import { ApiAppModule } from "@/app/api.app.module";
 import { ensureDatabaseUrl, printHelpIfRequested, versionLine } from "@/app/entrypoint";
+import { requestForceSync } from "@/ipc/client";
 import { logger } from "@/core/logger";
 
 /**
@@ -25,7 +26,9 @@ printHelpIfRequested([
   "For configuration look at .env.example file",
 ]);
 
-bootstrapApi().catch((err) => {
-  logger.error(`API process failed: ${err}`);
-  process.exit(1);
-});
+new ApiAppModule({ sync: { requestForceSync } })
+  .run()
+  .catch((err) => {
+    logger.error(`API process failed: ${err}`);
+    process.exit(1);
+  });

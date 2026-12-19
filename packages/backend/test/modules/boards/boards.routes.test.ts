@@ -1,5 +1,5 @@
 import { initTestDb, makeBoard, makePost, seedBoards, seedPosts, type TestDb } from "@test/support/db";
-import { buildApp } from "@/app/api.app.module";
+import { ApiAppModule } from "@/app/api.app.module";
 import type { FastifyInstance } from "fastify";
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
@@ -7,6 +7,7 @@ import assert from "node:assert/strict";
 describe("boards api routes", () => {
   let db: TestDb;
   let fastify: FastifyInstance;
+  let app: ApiAppModule;
 
   before(async () => {
     db = await initTestDb();
@@ -26,13 +27,14 @@ describe("boards api routes", () => {
       makePost(400, 2, { subject: "Private thread" }),
     ]);
 
-    const app = await buildApp({ listenPort: 0, listenHost: "127.0.0.1" });
+    app = new ApiAppModule({ listenPort: 0, listenHost: "127.0.0.1" });
+    await app.start();
     fastify = app.fastify;
     await fastify.ready();
   });
 
   after(async () => {
-    await fastify.close();
+    await app.shutdown();
   });
 
   describe("public read routes", () => {

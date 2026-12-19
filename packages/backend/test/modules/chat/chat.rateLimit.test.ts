@@ -1,22 +1,24 @@
 import { initTestDb } from "@test/support/db";
-import { buildApp } from "@/app/api.app.module";
+import { ApiAppModule } from "@/app/api.app.module";
 import type { FastifyInstance } from "fastify";
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
 
 describe("chat identify rate limit", () => {
   let fastify: FastifyInstance;
+  let app: ApiAppModule;
 
   before(async () => {
     // Initializes the temp DB (migrations) that identify writes profiles into.
     await initTestDb();
-    const app = await buildApp({ listenPort: 0, listenHost: "127.0.0.1" });
+    app = new ApiAppModule({ listenPort: 0, listenHost: "127.0.0.1" });
+    await app.start();
     fastify = app.fastify;
     await fastify.ready();
   });
 
   after(async () => {
-    await fastify.close();
+    await app.shutdown();
   });
 
   it("allows up to 10 attempts per minute then returns 429", async () => {

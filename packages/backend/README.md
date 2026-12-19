@@ -107,23 +107,25 @@ cp .env.example .env
 ## Как стартует бекенд
 
 Два независимых процесса с общей SQLite. Новый человек читает `src/api.ts`
-или `src/sync.ts` (10 строк: guard `DATABASE_URL`, `--help`, вызов
-bootstrap) и дальше один файл — `src/app/bootstrap.ts`.
+или `src/sync.ts` (guard `DATABASE_URL`, `--help` и `new XAppModule().run()`),
+затем файл своего процесса — `src/app/api.app.module.ts` /
+`src/app/sync.app.module.ts`, — и базовый класс `src/app/app.module.ts`
+с общим контрактом жизненного цикла.
 
 ```text
-API-процесс  (node dist/src/api.js)
-  parseArgs → buildApp → listen → shutdown hooks
-  buildApp: Container → Fastify (CORS, error handler, 404)
-            → modules [boards, chat, media, util, health]
-            → lifecycle.initAll()
-  force_sync → ipc/client.ts → Unix domain socket → sync-процесс
-
-Sync-процесс (node dist/src/sync.js)
-  parseArgs → openDatabase (+migrations) → createSyncService
-            → ipc/server.ts (force_sync listener) → shutdown hooks
-            → runSyncLoop (initial full sync, затем периодический)
-  media-зеркалирование — часть sync-лупа (фоновая работа)
+API-процесс  (node dist/src/api.js)            Sync-процесс (node dist/src/sync.js)
+  new ApiAppModule().run()                       new SyncAppModule(flags).run()
+  run() = start → сигналы → ждать → shutdown     (тот же контракт — базовый AppModule)
+  start: Container → Fastify (CORS, error,       start: openDatabase (+migrations)
+  404) → modules [boards, chat, media, util,     → createSyncService
+  health] → lifecycle.initAll() → listen         → ipc/server.ts (force_sync listener)
+  force_sync → ipc/client.ts → UDS → sync        → sync loop (initial + periodic)
+                                                 media-зеркалирование — часть лупа
 ```
+
+Оба процесса живут по одному контракту жизненного цикла (базовый класс
+`AppModule`): `run()` = `start()` → навешивание SIGTERM/SIGINT → ожидание →
+`shutdown()` (идемпотентный: lifecycle-хуки в обратном порядке + `stop()`).
 
 Миграции: оба процесса прогоняют их при старте идемпотентно
 (`SKIP_MIGRATIONS=1` отключает); в Docker первый прогон делает
@@ -133,20 +135,24 @@ Sync-процесс (node dist/src/sync.js)
 
 ## Архитектура
 
-Слои: **bootstrap → composition root → modules → core**.
+Слои: **entry → composition root → modules → core**.
 
 - **`api.ts` / `sync.ts`** — точки входа двух независимых процессов.
   API-процесс отдаёт REST и читает SQLite; sync-процесс выполняет
   full sync loop, зеркалит медиа и держит force_sync IPC server
   (Unix domain socket). SQLite одна на обоих; записи сериализует SyncLock.
 - **`app/`** — composition root:
-  - `app.module.ts` — `buildApp`: DI-контейнер, Fastify (CORS, error
-    handler, 404), регистрация модулей, lifecycle (`initAll` / `shutdownAll`);
-  - `lifecycle.ts` — хуки `onInit` / `onShutdown` (reverse order);
-  - `bootstrap.ts` — сценарии запуска процессов (`bootstrapApi`,
-    `bootstrapSync`), sync-луп и graceful shutdown;
-  - `app.types.ts` — типы слоя приложения (AppModule, AppLifecycle, флаги,
-    sync-опции).
+  - `app.module.ts` — базовый класс `AppModule`: общий контракт
+    жизненного цикла обоих процессов (`run` = start → сигналы → ждать →
+    shutdown), идемпотентный `shutdown` и карта запуска;
+  - `api.app.module.ts` — `ApiAppModule`: DI-контейнер, Fastify (CORS,
+    error handler, 404), регистрация модулей, listen;
+  - `sync.app.module.ts` — `SyncAppModule`: открытие БД, syncService,
+    force_sync IPC server, sync-луп (фоновый);
+  - `lifecycle.ts` — `LifecycleRegistry` (хуки `onInit` / `onShutdown`,
+    reverse order) + навешивание shutdown-сигналов;
+  - `app.types.ts` — типы слоя приложения (ApiAppOptions, SyncAppOptions,
+    AppLifecycle, sync-опции).
 - **`modules/<domain>/`** — доменные модули (`health`, `boards`, `chat`,
   `media`, `util`, `sync`). Паттерн: `<domain>.module.ts` — регистрация
   (provide сервисов в контейнер + bind routes), `<domain>.routes.ts` —
