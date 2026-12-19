@@ -78,9 +78,6 @@ importers:
       '@umechan/shared':
         specifier: workspace:*
         version: link:../shared
-      axios:
-        specifier: ^1.22.0
-        version: 1.22.0(debug@4.4.3(supports-color@11.0.0))(supports-color@11.0.0)
       clsx:
         specifier: ^2.1.1
         version: 2.1.1
@@ -3096,12 +3093,6 @@ snapshots:
 
   acorn@8.19.2: {}
 
-  agent-base@6.0.2(supports-color@11.0.0):
-    dependencies:
-      debug: 4.4.3(supports-color@11.0.0)
-    transitivePeerDependencies:
-      - supports-color
-
   agent-base@6.0.2(supports-color@5.5.0):
     dependencies:
       debug: 4.4.3(supports-color@5.5.0)
@@ -3224,15 +3215,6 @@ snapshots:
       fastq: 1.20.5
 
   axe-core@4.14.1: {}
-
-  axios@1.22.0(debug@4.4.3(supports-color@11.0.0))(supports-color@11.0.0):
-    dependencies:
-      follow-redirects: 1.16.3(debug@4.4.3(supports-color@11.0.0))
-      form-data: 4.0.7
-      https-proxy-agent: 5.0.1(supports-color@11.0.0)
-    transitivePeerDependencies:
-      - debug
-      - supports-color
 
   axios@1.22.0(debug@4.4.3(supports-color@5.5.0))(supports-color@5.5.0):
     dependencies:
@@ -3868,10 +3850,6 @@ snapshots:
 
   flatted@3.6.1: {}
 
-  follow-redirects@1.16.3(debug@4.4.3(supports-color@11.0.0)):
-    optionalDependencies:
-      debug: 4.4.3(supports-color@11.0.0)
-
   follow-redirects@1.16.3(debug@4.4.3(supports-color@5.5.0)):
     optionalDependencies:
       debug: 4.4.3(supports-color@5.5.0)
@@ -3995,13 +3973,6 @@ snapshots:
   hookified@1.15.1: {}
 
   hookified@2.2.0: {}
-
-  https-proxy-agent@5.0.1(supports-color@11.0.0):
-    dependencies:
-      agent-base: 6.0.2(supports-color@11.0.0)
-      debug: 4.4.3(supports-color@11.0.0)
-    transitivePeerDependencies:
-      - supports-color
 
   https-proxy-agent@5.0.1(supports-color@5.5.0):
     dependencies:

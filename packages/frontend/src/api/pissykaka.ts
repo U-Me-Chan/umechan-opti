@@ -1,12 +1,5 @@
-import axios from "axios";
-
-const filestoreRequest = axios.create({
-  baseURL: String(process.env.NEXT_PUBLIC_PISSYKAKA_API).replace('/api', ''),
-})
-
-const pissykakaRequest = axios.create({
-  baseURL: process.env.NEXT_PUBLIC_PISSYKAKA_API,
-});
+const FILESTORE_BASE_URL = String(process.env.NEXT_PUBLIC_PISSYKAKA_API).replace("/api", "");
+const PISSYKAKA_BASE_URL = String(process.env.NEXT_PUBLIC_PISSYKAKA_API);
 
 export type PissykakaCreatePostPayload = {
   poster?: string;
@@ -46,36 +39,43 @@ export const parsePissykakaCreatedPostId = (response: PissykakaCreatePostRespons
 export const pissykakaApi = {
   uploadImage: async (image: File) => {
     const form = new FormData();
-    form.append('image', image);
+    form.append("image", image);
 
-    const postResponse = await filestoreRequest
-      .post<{ original_file: string; thumbnail_file: string }>('/filestore', form)
-      .then((result) => {
-        const originalUrl = result.data.original_file;
-        const thumbUrl = result.data.thumbnail_file;
-        const markedImage = `[![](${thumbUrl})](${originalUrl})`;
+    const response = await fetch(`${FILESTORE_BASE_URL}/filestore`, {
+      method: "POST",
+      body: form,
+    });
 
-        return markedImage;
-      });
+    if (!response.ok) {
+      throw new Error(`Filestore upload failed: ${response.status}`);
+    }
 
-    return postResponse;
+    const { original_file: originalUrl, thumbnail_file: thumbUrl } =
+      (await response.json()) as { original_file: string; thumbnail_file: string };
+
+    return `[![](${thumbUrl})](${originalUrl})`;
   },
   sendPost: async (post: PissykakaCreatePostPayload) => {
-    const method = post.parentId !== undefined ? pissykakaRequest.put : pissykakaRequest.post;
-    const url = post.parentId !== undefined ? `/v2/post/${post.parentId}` : '/v2/post';
-    const body = {
-      message: post.message,
-      poster: post.poster,
-      subject: post.subject,
-      sage: post.sage,
-      parent_id: post.parentId,
-      tag: post.tag,
-    };
-    const postResponse = await method<PissykakaCreatePostResponse>(
-      url,
-      body,
-      { validateStatus: status => status >= 200 && status < 300 }
-    );
-    return postResponse.data as PissykakaCreatePostResponse;
-  }
+    const isReply = post.parentId !== undefined;
+    const url = isReply ? `${PISSYKAKA_BASE_URL}/v2/post/${post.parentId}` : `${PISSYKAKA_BASE_URL}/v2/post`;
+
+    const response = await fetch(url, {
+      method: isReply ? "PUT" : "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        message: post.message,
+        poster: post.poster,
+        subject: post.subject,
+        sage: post.sage,
+        parent_id: post.parentId,
+        tag: post.tag,
+      }),
+    });
+
+    if (!response.ok) {
+      throw new Error(`Pissykaka post failed: ${response.status}`);
+    }
+
+    return (await response.json()) as PissykakaCreatePostResponse;
+  },
 };

@@ -51,6 +51,7 @@ cp .env.example .env.local
 - `NEXT_PUBLIC_PISSYKAKA_API` — URL внешнего API pissykaka.
 - `NEXT_PUBLIC_EPDS_API` — URL бэкенда `epds` (например, `http://localhost:3001/api`).
 - `EPDS_API_INTERNAL_URL` — server-only адрес бэкенда для SSR-запросов (без префикса `NEXT_PUBLIC_`, не попадает в браузерный бандл). В docker compose по умолчанию `http://backend-api:3000/api`; если не задан — SSR ходит через `NEXT_PUBLIC_EPDS_API`. Запросы из браузера всегда идут через публичный адрес.
+- `FULL_SYNC_INTERVAL_SECONDS` — server-only TTL кэша чтения (борды/треды/фид). Должно быть **≤** `FULL_SYNC_INTERVAL_SECONDS` бэкенда (то же имя переменной — выносите одно значение на оба сервиса); дефолт 120.
 - `NEXT_PUBLIC_DEFAULT_LIMIT` — дефолтный лимит элементов (тредов / постов).
 - `NEXT_PUBLIC_FRONT_BASEURL` — базовый URL фронтенда (используется пагинатором).
 - `NEXT_PUBLIC_PAGINATOR_MAX_ITEMS` — максимальное число элементов пагинации.
