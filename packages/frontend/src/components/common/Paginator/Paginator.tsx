@@ -12,7 +12,9 @@ type Props = {
   isUnmod?: boolean;
 }
 
-const MAX_ITEMS = Number(process.env.NEXT_PUBLIC_PAGINATOR_MAX_ITEMS);
+// Defensive default matching .env.example: NaN here would silently hide every
+// page number (slice(0, NaN) === []), leaving only the [ещё] toggle.
+const MAX_ITEMS = Number(process.env.NEXT_PUBLIC_PAGINATOR_MAX_ITEMS) || 10;
 
 const FunctionalText = (props: { children: string, onClick: () => void }) => {
   return (

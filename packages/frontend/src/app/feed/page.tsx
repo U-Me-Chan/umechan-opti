@@ -28,7 +28,7 @@ export default async function FeedPage(props: FeedPageProps) {
       limit={searchParams.limit !== undefined ? Number(searchParams.limit) : undefined}
       offset={searchParams.offset !== undefined ? Number(searchParams.offset) : undefined}
       itemsCount={threads.count}
-      location={`${process.env.NEXT_PUBLIC_FRONT_BASEURL}/feed`}
+      location="/feed"
       isUnmod={searchParams.unmod === 'true'}
     />
   );
