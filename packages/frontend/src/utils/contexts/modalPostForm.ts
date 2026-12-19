@@ -29,3 +29,24 @@ export const modalPostFormContextDefaultValue = {
 };
 
 export const modalPostFormContext = createContext<ModalPostFormContextType>(modalPostFormContextDefaultValue);
+
+export type ModalPostFormReplyRequest = {
+  postId: number;
+  target: 'board' | 'thread' | null;
+  targetId: number | null;
+  targetTag: string | null;
+};
+
+export type ModalPostFormActionsContextType = {
+  requestReply: (request: ModalPostFormReplyRequest) => void;
+};
+
+/**
+ * Stable actions-only context. Consumers that just open the form or append a
+ * quote (QuickReplyLink — there can be hundreds per page) subscribe to this
+ * instead of the form state, so every keystroke inside the form does not
+ * re-render them all.
+ */
+export const modalPostFormActionsContext = createContext<ModalPostFormActionsContextType>({
+  requestReply: () => void 0,
+});

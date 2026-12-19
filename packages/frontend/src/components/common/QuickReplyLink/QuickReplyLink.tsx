@@ -2,7 +2,7 @@
 
 import { EpdsPost } from "@umechan/shared";
 import styles from './styles.module.css';
-import { modalPostFormContext } from "@/utils/contexts/modalPostForm";
+import { modalPostFormActionsContext } from "@/utils/contexts/modalPostForm";
 import { useContext } from "react";
 
 type Props = {
@@ -13,20 +13,18 @@ type Props = {
 }
 
 export const QuickReplyLink = (props: Props) => {
-  const modalState = useContext(modalPostFormContext);
+  // Actions-only context: stable value, so this component does NOT re-render
+  // while the user types in the quick-reply form (there can be hundreds of
+  // these links on a thread page).
+  const { requestReply } = useContext(modalPostFormActionsContext);
+
   const handleClick = () => {
-    if (modalState.isOpen) {
-      modalState.set({ ...modalState, message: `${modalState.message}\n\n>>${props.post.id}` });
-    } else {
-      modalState.set({
-        ...modalState,
-        isOpen: true,
-        message: `>>${props.post.id}\n\n`,
-        target: props.isAtThread ? 'thread' : props.isAtBoard ? 'board' : null,
-        targetId: props.isAtThread ? Number(props.post.parentId) || Number(props.post.id) : null,
-        targetTag: props.isAtBoard ? String(props.boardTag) : null,
-      });
-    }
+    requestReply({
+      postId: props.post.id,
+      target: props.isAtThread ? 'thread' : props.isAtBoard ? 'board' : null,
+      targetId: props.isAtThread ? Number(props.post.parentId) || Number(props.post.id) : null,
+      targetTag: props.isAtBoard ? String(props.boardTag) : null,
+    });
   };
 
   return (

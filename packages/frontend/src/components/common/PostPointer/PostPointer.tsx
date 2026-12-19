@@ -1,53 +1,27 @@
-'use client';
-
 import { PropsWithChildren } from "react";
 import { UnmodFlag } from "@umechan/shared";
 
-import { Popover } from "react-tiny-popover";
-
-import { usePostPointer } from "./PostPointer.hook";
 import styles from "./PostPointer.module.css";
-import { PostProto } from "@/components/common/PostProto/PostProto";
 
 type Props = PropsWithChildren<{ postId: number; isUnmod: UnmodFlag }>;
 
+/**
+ * Zero-JS pointer: hover behaviour lives in the single delegated
+ * PostPointerHost (document-level mouseover/mouseout + one shared popover),
+ * so a thread with hundreds of `>>` links hydrates no per-link components.
+ * The data attributes are the delegation contract — do not rename them
+ * without updating PostPointerHost.
+ */
 export const PostPointer = ({ children, postId, isUnmod }: Props) => {
-  const {
-    isLoading, isVisible,
-    handleMouseEnter, handleMouseLeave,
-    post
-  } = usePostPointer(postId, isUnmod);
-
-  const renderPopover = () => {
-    const content = isLoading
-      ? <>Загрузка...</>
-      : post !== undefined
-        ? <PostProto post={post} disableModal />
-        : <></>;
-
-    return (
-      <div className={styles.popover}>
-        {content}
-      </div>
-    );
-  }
-
   return (
-    <div
-      className={styles.root}
-      onMouseEnter={handleMouseEnter}
-      onMouseLeave={handleMouseLeave}
-    >
-      <Popover
-        isOpen={isVisible}
-        positions={['bottom', 'right', 'top', 'left']}
-        align="start"
-        content={renderPopover()}
+    <div className={styles.root}>
+      <span
+        className={styles.text}
+        data-post-pointer-id={postId}
+        data-post-pointer-unmod={isUnmod}
       >
-        <span className={styles.text}>
-          {children}
-        </span>
-      </Popover>
+        {children}
+      </span>
     </div>
   );
-}
+};

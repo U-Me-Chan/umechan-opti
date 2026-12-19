@@ -1,23 +1,48 @@
 'use client';
 
+import { PropsWithChildren, useCallback, useMemo, useState } from "react";
 import {
   modalPostFormContext,
   modalPostFormContextDefaultValue,
-  ModalPostFormContextType
+  ModalPostFormActionsContextType,
+  ModalPostFormContextType,
+  ModalPostFormReplyRequest,
+  modalPostFormActionsContext,
 } from "@/utils/contexts/modalPostForm";
 import { ImagesGallery, imagesOnPageContext } from "@/utils/contexts/imagesOnPage";
 import { ReplyMap, threadReplyMapContext } from "@/utils/contexts/threadReplyMap";
-import { PropsWithChildren, useState } from "react";
 import { MediaModalHostProvider } from "@/components/common/MediaModal/MediaModalHost";
+import { PostPointerHost } from "@/components/common/PostPointer/PostPointerHost";
 
 export const AppProviders = (props: PropsWithChildren) => {
   const [formContextValue, setFormContextValue] = useState<Omit<ModalPostFormContextType, 'set'>>(modalPostFormContextDefaultValue);
 
+  // Functional updates keep this callback stable for the whole app lifetime:
+  // the actions context value never changes, so reply links never re-render
+  // because of form typing.
+  const requestReply = useCallback((request: ModalPostFormReplyRequest) => {
+    setFormContextValue((prev) => prev.isOpen
+      ? { ...prev, message: `${prev.message}\n\n>>${request.postId}` }
+      : {
+        ...prev,
+        isOpen: true,
+        message: `>>${request.postId}\n\n`,
+        target: request.target,
+        targetId: request.targetId,
+        targetTag: request.targetTag,
+      });
+  }, []);
+
+  const actionsContextValue = useMemo<ModalPostFormActionsContextType>(() => ({ requestReply }), [requestReply]);
+
   return (
     <modalPostFormContext.Provider value={{ ...formContextValue, set: setFormContextValue }}>
-      <MediaModalHostProvider>
-        {props.children}
-      </MediaModalHostProvider>
+      <modalPostFormActionsContext.Provider value={actionsContextValue}>
+        <MediaModalHostProvider>
+          {props.children}
+          <PostPointerHost />
+        </MediaModalHostProvider>
+      </modalPostFormActionsContext.Provider>
     </modalPostFormContext.Provider>
   );
 };
