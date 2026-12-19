@@ -14,14 +14,13 @@ export const DITokens = {
   MediaRepo: "MediaRepo",
   SettingsRepo: "SettingsRepo",
   ApiQueriesRepo: "ApiQueriesRepo",
+  JournalRepo: "JournalRepo",
   /** modules/boards */
   BoardsService: "BoardsService",
   /** modules/chat */
   ChatService: "ChatService",
-  /** modules/util */
-  MetricsService: "MetricsService",
   /** modules/sync */
   SyncService: "SyncService",
-  /** modules/health */
+  /** modules/util (health probe + sync change journal read) */
   HealthService: "HealthService",
 } as const;

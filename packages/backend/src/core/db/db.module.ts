@@ -21,4 +21,5 @@ export const registerDbModule = (container: Container): void => {
   container.provide(DITokens.MediaRepo, async () => (await getConnection()).media);
   container.provide(DITokens.SettingsRepo, async () => (await getConnection()).settings);
   container.provide(DITokens.ApiQueriesRepo, async () => (await getConnection()).apis);
+  container.provide(DITokens.JournalRepo, async () => (await getConnection()).journal);
 };

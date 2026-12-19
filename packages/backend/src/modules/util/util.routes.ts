@@ -1,17 +1,27 @@
 import { FastifyInstance } from "fastify";
-import type { ApiServerSyncOptions } from "@/app/app.types";
 import { ForceSyncBusyError, ForceSyncUnavailableError } from "@/ipc/client";
 import { logger } from "@/core/logger";
-import os from "node:os";
-import type { MetricsService } from "./metrics.service";
-import type { ReqForceSync } from "./util.types";
+import type { JournalOp } from "@/core/db/journal/journal.types";
+import { journalQuerySchema } from "./util.schemas";
+import type { ReqForceSync, ReqJournal, UtilRouteDeps } from "./util.types";
 
-export const bindUtilRoutes = (
-  fastify: FastifyInstance,
-  sync: ApiServerSyncOptions,
-  metrics: MetricsService,
-) => {
-  const { requestForceSync } = sync;
+/**
+ * Util module routes: the health probe, on-demand force_sync delegation and
+ * the sync change journal read endpoint. The health probe (former health
+ * module) and force_sync are merged here; /metrics and /util/la were removed.
+ */
+export const bindUtilRoutes = (fastify: FastifyInstance, deps: UtilRouteDeps) => {
+  const { requestForceSync, health, journal } = deps;
+
+  // Liveness/readiness probe. No auth: it must stay reachable for load
+  // balancers and uptime checks. Reports database connectivity as well.
+  fastify.get("/api/v2/health", async (_request, reply) => {
+    const result = await health.check();
+    if (!result.ok) {
+      reply.status(503);
+    }
+    reply.send(result);
+  });
 
   fastify.post('/api/v2/util/force_sync', async (request: ReqForceSync, reply) => {
     const raw = request.body?.thread_id;
@@ -52,42 +62,24 @@ export const bindUtilRoutes = (
     }
   });
 
-  fastify.get('/api/v2/util/la', async (_req, reply) => {
-    const load = os.loadavg()[0];
-    const [a = "0", b = "00"] = load.toFixed(2).split(".");
-    reply.send({ la: `${a.padStart(2, "0")}.${(b || "00").padEnd(2, "0")}` });
+  // Sync change journal: paginated, filterable listing (newest first).
+  // Every filter is optional; when omitted it is not applied. `limit`
+  // defaults to 100 (see DEFAULT_JOURNAL_PAGE_LIMIT in the repository).
+  fastify.get('/api/v2/util/journal', {
+    schema: { querystring: journalQuerySchema },
+  }, async (request: ReqJournal, reply) => {
+    const q = request.query;
+    reply.send(
+      await journal.list({
+        tableName: q.table_name || undefined,
+        op: q.op as JournalOp | undefined,
+        syncRunId: q.sync_run_id || undefined,
+        recordKey: q.record_key || undefined,
+        createdFrom: q.created_from !== undefined ? Number(q.created_from) : undefined,
+        createdTo: q.created_to !== undefined ? Number(q.created_to) : undefined,
+        offset: q.offset !== undefined ? Number(q.offset) : undefined,
+        limit: q.limit !== undefined ? Number(q.limit) : undefined,
+      }),
+    );
   });
-
-  fastify.addHook('onRequest', (request, reply, done) => {
-    if (request.url.endsWith('/metrics')) {
-      done();
-    } else {
-      metrics.count();
-      done();
-    }
-  });
-
-  fastify.get('/metrics', async (request, reply) => {
-    try {
-      if (request.headers['authorization'] !== process.env.METRICS_PASSWORD) {
-        reply.code(404);
-        reply.send();
-        return;
-      }
-
-      const requests = metrics.readAndReset();
-      const responseString = [
-        '# HELP epds_http_requests Number of all HTTP requests',
-        '# TYPE epds_http_requests gauge',
-        `epds_http_requests ${requests}`,
-      ].join('\n');
-
-      reply.headers({ 'Content-Type': 'text/plain; version=0.0.4; charset=utf-8' });
-      reply.send(responseString);
-    } catch (err: unknown) {
-      logger.error(err);
-      reply.code(404);
-      reply.send();
-    }
-  })
 };

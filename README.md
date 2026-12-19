@@ -90,7 +90,6 @@ cp packages/backend/.env.example packages/backend/.env
 - **DATABASE_URL** — путь к SQLite БД (по умолчанию `file:./dev.db`; относительные пути резолвятся от `packages/backend`, а не от CWD).
 - **API_DEFAULT_LISTEN_PORT**, **API_DEFAULT_LISTEN_HOST** — порт/хост HTTP API.
 - **MODERATION_SECRET_PASS** — секрет для модерации.
-- **METRICS_PASSWORD** — пароль для `/metrics`.
 - **CHAT_PASSPHRASE_SALT** — соль для хеширования чат-паролей; обязательна при `NODE_ENV=production`.
 - **COOKIE_SECURE** — `1` для добавления флага `Secure` к чат-куке (при работе по HTTPS).
 - **LOG_DEBUG** — `1` для отладочных логов.

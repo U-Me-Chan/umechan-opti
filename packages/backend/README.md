@@ -17,7 +17,7 @@
 - REST API для фронтенда:
   - список досок, тредов, фида;
   - данные по конкретному посту/треду;
-  - утилитарные ручки (`/api/v2/util/*`, `/metrics`).
+  - утилитарные ручки (`/api/v2/util/force_sync`, `/api/v2/util/journal`) и health (`/api/v2/health`).
 - Хранение данных в **SQLite** через **TypeORM** (драйвер `better-sqlite3`).
 
 ---
@@ -81,7 +81,6 @@ cp .env.example .env
 - **DEFAULT_LIMIT**, **DEFAULT_THREAD_SIZE** — дефолтные параметры выборок.
 - **API_DEFAULT_LISTEN_PORT**, **API_DEFAULT_LISTEN_HOST** — порт/хост HTTP API.
 - **MODERATION_SECRET_PASS** — секрет для модераторского функционала.
-- **METRICS_PASSWORD** — пароль для эндпоинта `/metrics`.
 - **CHAT_PASSPHRASE_SALT** — соль для хеширования чат-паролей; обязательна при `NODE_ENV=production` (иначе identify не запустится).
 - **COOKIE_SECURE** — `1` для добавления флага `Secure` к чат-куке (при HTTPS за прокси).
 - **LOG_DEBUG** — `1` для отладочных логов.
@@ -117,8 +116,8 @@ API-процесс  (node dist/src/api.js)            Sync-процесс (node 
   new ApiAppModule().run()                       new SyncAppModule().run()
   run() = start → сигналы → ждать → shutdown     (тот же контракт — базовый AppModule)
   start: Container → Fastify (CORS, error,       start: openDatabase (+migrations)
-  404) → modules [boards, chat, media, util,     → createSyncService
-  health] → lifecycle.initAll() → listen         → ipc/server.ts (force_sync listener)
+  404) → modules [boards, chat, media, util]     → createSyncService
+  → lifecycle.initAll() → listen                 → ipc/server.ts (force_sync listener)
   force_sync → ipc/client.ts → UDS → sync        → sync loop (initial + periodic)
                                                  media-зеркалирование — часть лупа
 ```
@@ -155,7 +154,7 @@ API-процесс  (node dist/src/api.js)            Sync-процесс (node 
     guard, `--help`, версия);
   - `app.types.ts` — типы слоя приложения (ApiAppOptions, SyncAppOptions,
     AppLifecycle, sync-опции).
-- **`modules/<domain>/`** — доменные модули (`health`, `boards`, `chat`,
+- **`modules/<domain>/`** — доменные модули (`boards`, `chat`,
   `media`, `util`, `sync`). Паттерн: `<domain>.module.ts` — регистрация
   (provide сервисов в контейнер + bind routes), `<domain>.routes.ts` —
   тонкий HTTP-слой, `<domain>.service.ts` — бизнес-логика,

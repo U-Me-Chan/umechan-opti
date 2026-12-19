@@ -6,7 +6,6 @@ import { registerDbModule } from "@/core/db/db.module";
 import { logger } from "@/core/logger";
 import { registerBoardsModule } from "@/modules/boards/boards.module";
 import { registerChatModule } from "@/modules/chat/chat.module";
-import { registerHealthModule } from "@/modules/health/health.module";
 import { registerMediaModule } from "@/modules/media/media.module";
 import { registerUtilModule } from "@/modules/util/util.module";
 import type { ApiAppOptions } from "./app.types";
@@ -77,11 +76,8 @@ export class ApiAppModule extends AppModule {
     registerMediaModule(fastify);
     logger.info("Media routes binded");
 
-    registerUtilModule(fastify, this.container, this.opts.sync ?? {});
+    await registerUtilModule(fastify, this.container, this.opts.sync ?? {});
     logger.info("Util routes binded");
-
-    await registerHealthModule(fastify, this.container);
-    logger.info("Health routes binded");
 
     // Nest-style bootstrap: modules with onInit hooks run here, in
     // registration order (currently none; the primitive is wired for them).

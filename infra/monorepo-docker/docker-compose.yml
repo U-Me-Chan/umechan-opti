@@ -17,7 +17,6 @@ x-backend-common: &backend-common
       NEXT_PUBLIC_FRONT_BASEURL: ${NEXT_PUBLIC_FRONT_BASEURL}
       NEXT_PUBLIC_PAGINATOR_MAX_ITEMS: ${NEXT_PUBLIC_PAGINATOR_MAX_ITEMS}
       NEXT_PUBLIC_CHAN_NAME: ${NEXT_PUBLIC_CHAN_NAME}
-      METRICS_PASSWORD: ${METRICS_PASSWORD}
   env_file:
     - path: ${BACKEND_ENV_FILE:-../../packages/backend/.env}
       required: false
@@ -27,7 +26,6 @@ x-backend-common: &backend-common
     MEDIA_DATA_DIR: ./media-data
     SYNC_IPC_SOCKET: /app/packages/backend/ipc/sync.sock
     API_PUBLIC_BASE_URL: ${API_PUBLIC_BASE_URL:-http://localhost:3000/api}
-    METRICS_PASSWORD: ${METRICS_PASSWORD}
   volumes:
     - backend_data:/app/packages/backend/data
     - media_data:/app/packages/backend/media-data

@@ -7,6 +7,7 @@ import { dbModelMedia } from "./repositories/media";
 import { dbModelPosts } from "./repositories/posts";
 import { dbModelSettings } from "./repositories/settings";
 import { dbModelChat } from "./repositories/chat";
+import { dbModelJournal } from "./repositories/journal";
 
 export const createDbConnection = async () => {
   if (!AppDataSource.isInitialized) {
@@ -25,5 +26,6 @@ export const createDbConnection = async () => {
     posts: dbModelPosts(AppDataSource),
     apis: dbModelApis(AppDataSource),
     chat: dbModelChat(AppDataSource),
+    journal: dbModelJournal(AppDataSource),
   };
 };

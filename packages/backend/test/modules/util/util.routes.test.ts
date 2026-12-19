@@ -1,10 +1,21 @@
 import "@test/support/env";
 import createFastify, { type FastifyInstance } from "fastify";
 import { bindUtilRoutes } from "@/modules/util/util.routes";
-import { MetricsService } from "@/modules/util/metrics.service";
+import { HealthService } from "@/modules/util/health.service";
+import type { JournalRepository, UtilRouteDeps } from "@/modules/util/util.types";
 import { ForceSyncBusyError, ForceSyncUnavailableError } from "@/ipc/client";
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
+
+/**
+ * Minimal health/journal stubs so the force_sync tests can bind every util
+ * route through the single bindUtilRoutes entry point.
+ */
+const stubDeps = (sync: Partial<UtilRouteDeps> = {}): UtilRouteDeps => ({
+  health: { check: async () => ({ ok: true, db: "up" }) } as unknown as HealthService,
+  journal: { list: async () => ({ items: [], count: 0 }) } as unknown as JournalRepository,
+  ...sync,
+});
 
 describe("util routes", () => {
   describe("force_sync via requestForceSync", () => {
@@ -13,11 +24,14 @@ describe("util routes", () => {
 
     before(async () => {
       fastify = createFastify();
-      bindUtilRoutes(fastify, {
-        requestForceSync: async (threadId) => {
-          delegated.push(threadId);
-        },
-      }, new MetricsService());
+      bindUtilRoutes(
+        fastify,
+        stubDeps({
+          requestForceSync: async (threadId) => {
+            delegated.push(threadId);
+          },
+        }),
+      );
       await fastify.ready();
     });
 
@@ -66,11 +80,14 @@ describe("util routes", () => {
 
     it("returns 500 when the sync process reports an error", async () => {
       const failing = createFastify();
-      bindUtilRoutes(failing, {
-        requestForceSync: async () => {
-          throw new Error("sync exploded");
-        },
-      }, new MetricsService());
+      bindUtilRoutes(
+        failing,
+        stubDeps({
+          requestForceSync: async () => {
+            throw new Error("sync exploded");
+          },
+        }),
+      );
       await failing.ready();
 
       const res = await failing.inject({
@@ -85,9 +102,9 @@ describe("util routes", () => {
   });
 
   describe("force_sync without sync", () => {
-    it("returns 503 when no syncService and no requestForceSync", async () => {
+    it("returns 503 when no requestForceSync is wired", async () => {
       const fastify = createFastify();
-      bindUtilRoutes(fastify, {}, new MetricsService());
+      bindUtilRoutes(fastify, stubDeps());
       await fastify.ready();
 
       const res = await fastify.inject({
@@ -102,11 +119,14 @@ describe("util routes", () => {
     it("delegates to requestForceSync when provided", async () => {
       const calls: number[] = [];
       const fastify = createFastify();
-      bindUtilRoutes(fastify, {
-        requestForceSync: async (threadId) => {
-          calls.push(threadId);
-        },
-      }, new MetricsService());
+      bindUtilRoutes(
+        fastify,
+        stubDeps({
+          requestForceSync: async (threadId) => {
+            calls.push(threadId);
+          },
+        }),
+      );
       await fastify.ready();
 
       const res = await fastify.inject({
@@ -121,11 +141,14 @@ describe("util routes", () => {
 
     it("returns 503 when the sync process is unreachable", async () => {
       const fastify = createFastify();
-      bindUtilRoutes(fastify, {
-        requestForceSync: async () => {
-          throw new ForceSyncUnavailableError("ECONNREFUSED");
-        },
-      }, new MetricsService());
+      bindUtilRoutes(
+        fastify,
+        stubDeps({
+          requestForceSync: async () => {
+            throw new ForceSyncUnavailableError("ECONNREFUSED");
+          },
+        }),
+      );
       await fastify.ready();
 
       const res = await fastify.inject({
@@ -142,11 +165,14 @@ describe("util routes", () => {
 
     it("returns 503 with Retry-After when the sync process reports busy", async () => {
       const fastify = createFastify();
-      bindUtilRoutes(fastify, {
-        requestForceSync: async () => {
-          throw new ForceSyncBusyError();
-        },
-      }, new MetricsService());
+      bindUtilRoutes(
+        fastify,
+        stubDeps({
+          requestForceSync: async () => {
+            throw new ForceSyncBusyError();
+          },
+        }),
+      );
       await fastify.ready();
 
       const res = await fastify.inject({
@@ -159,57 +185,6 @@ describe("util routes", () => {
       const body = res.json<{ ok: boolean; error: string }>();
       assert.equal(body.ok, false);
       assert.equal(body.error, "primary busy");
-      await fastify.close();
-    });
-  });
-
-  describe("la", () => {
-    it("returns load average formatted string", async () => {
-      const fastify = createFastify();
-      bindUtilRoutes(fastify, {}, new MetricsService());
-      await fastify.ready();
-
-      const res = await fastify.inject({ method: "GET", url: "/api/v2/util/la" });
-      assert.equal(res.statusCode, 200);
-      const body = res.json<{ la: string }>();
-      assert.match(body.la, /^\d+\.\d+$/);
-      await fastify.close();
-    });
-  });
-
-  describe("metrics", () => {
-    it("hides metrics without password and counts requests", async () => {
-      const fastify = createFastify();
-      bindUtilRoutes(fastify, {}, new MetricsService());
-      await fastify.ready();
-
-      const unauthorized = await fastify.inject({ method: "GET", url: "/metrics" });
-      assert.equal(unauthorized.statusCode, 404);
-
-      // generate some traffic
-      await fastify.inject({ method: "GET", url: "/api/v2/util/la" });
-      await fastify.inject({ method: "GET", url: "/api/v2/util/la" });
-
-      const authorized = await fastify.inject({
-        method: "GET",
-        url: "/metrics",
-        headers: { authorization: process.env.METRICS_PASSWORD ?? "" },
-      });
-      assert.equal(authorized.statusCode, 200);
-      assert.match(String(authorized.headers["content-type"]), /text\/plain/);
-      assert.match(authorized.body, /epds_http_requests/);
-      const match = authorized.body.match(/epds_http_requests (\d+)/);
-      assert.ok(match);
-      assert.ok(Number(match[1]) >= 2, "request counter should count prior requests");
-
-      // counter resets after each scrape
-      const second = await fastify.inject({
-        method: "GET",
-        url: "/metrics",
-        headers: { authorization: process.env.METRICS_PASSWORD ?? "" },
-      });
-      assert.match(second.body, /epds_http_requests 0\b/);
-
       await fastify.close();
     });
   });

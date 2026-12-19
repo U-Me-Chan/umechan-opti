@@ -1,7 +1,10 @@
 import type { DataSource } from "typeorm";
-import type { HealthCheckResult } from "./health.types";
+import type { HealthCheckResult } from "./util.types";
 
-/** Liveness/readiness check: reports database connectivity. */
+/**
+ * Liveness/readiness check: reports database connectivity. Formerly the
+ * health module; merged into the util module.
+ */
 export class HealthService {
   constructor(private readonly dataSource: DataSource) {}
 

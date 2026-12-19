@@ -33,3 +33,34 @@ export type JournalEntry = {
   op: JournalOp;
   changes: RowChanges;
 };
+
+/**
+ * One journal row as exposed by the read API: the stored `changes` JSON is
+ * parsed back into an object so consumers never have to JSON.parse it.
+ */
+export type JournalEntryView = {
+  id: number;
+  createdAt: number;
+  syncRunId: string;
+  tableName: string;
+  recordKey: string;
+  op: JournalOp;
+  changes: RowChanges;
+};
+
+/**
+ * Filters + pagination for the journal read API. Every filter is optional:
+ * an omitted filter is simply not applied (the "unfiltered" view).
+ */
+export type JournalListQuery = {
+  tableName?: string;
+  op?: JournalOp;
+  syncRunId?: string;
+  recordKey?: string;
+  /** Inclusive lower bound on `createdAt` (epoch ms). */
+  createdFrom?: number;
+  /** Inclusive upper bound on `createdAt` (epoch ms). */
+  createdTo?: number;
+  offset?: number;
+  limit?: number;
+};
