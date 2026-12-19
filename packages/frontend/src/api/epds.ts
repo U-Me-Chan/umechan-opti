@@ -7,7 +7,6 @@ import {
   EpdsResponseChatIdentify,
   EpdsResponseChatThreads,
   EpdsResponseChatThread,
-  EpdsResponseChatFolders,
   EpdsResponsePostById,
   EpdsResponseForceSync,
   EpdsResponseThread,
@@ -127,32 +126,8 @@ export const epdsApi = {
   chatThread: async (threadId: number) => {
     return epdsRequest<EpdsResponseChatThread>(`/v2/chat/thread/${threadId}`);
   },
-  chatMarkThreadRead: async (threadId: number, profileToken?: string) => {
-    return epdsRequest(`/v2/chat/thread/${threadId}/read`, { method: "POST", body: { profileToken } });
-  },
   chatMarkAllRead: async (boardTag: string, profileToken?: string) => {
     return epdsRequest(`/v2/chat/board/${boardTag}/read_all`, { method: "POST", body: { profileToken } });
-  },
-  chatSetHidden: async (threadId: number, profileToken: string | undefined, hidden: boolean) => {
-    return epdsRequest(`/v2/chat/thread/${threadId}/hidden`, { method: "POST", body: { profileToken, hidden } });
-  },
-  chatSetAlias: async (threadId: number, profileToken: string | undefined, alias: string | null) => {
-    return epdsRequest(`/v2/chat/thread/${threadId}/alias`, { method: "POST", body: { profileToken, alias } });
-  },
-  chatFolders: async (boardTag: string) => {
-    return epdsRequest<EpdsResponseChatFolders>(`/v2/chat/board/${boardTag}/folders`);
-  },
-  chatCreateFolder: async (boardTag: string, profileToken: string | undefined, name: string) => {
-    return epdsRequest(`/v2/chat/board/${boardTag}/folders`, { method: "POST", body: { profileToken, name } });
-  },
-  chatRenameFolder: async (folderId: number, profileToken: string | undefined, name: string) => {
-    return epdsRequest(`/v2/chat/folder/${folderId}`, { method: "PUT", body: { profileToken, name } });
-  },
-  chatDeleteFolder: async (folderId: number, profileToken: string | undefined) => {
-    return epdsRequest(`/v2/chat/folder/${folderId}`, { method: "DELETE", body: { profileToken } });
-  },
-  chatAssignFolder: async (threadId: number, profileToken: string | undefined, folderId: number | null) => {
-    return epdsRequest(`/v2/chat/thread/${threadId}/folder`, { method: "POST", body: { profileToken, folderId } });
   },
   chatOwnPost: async (threadId: number, postId: number, profileToken?: string) => {
     return epdsRequest("/v2/chat/own_post", { method: "POST", body: { profileToken, threadId, postId } });

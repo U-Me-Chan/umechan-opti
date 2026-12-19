@@ -46,19 +46,10 @@ export const ChatAppProvider: FC<Props> = ({ unmod, children }) => {
   const [boards, setBoards] = useState<EpdsBoard[]>([]);
   const [boardTag, setBoardTag] = useState<string>("rnd");
   const [threads, setThreads] = useState<EpdsChatThread[]>([]);
-  const [hiddenThreads, setHiddenThreads] = useState<EpdsChatThread[]>([]);
   const [folders, setFolders] = useState<EpdsChatFolder[]>([]);
   const [hasMoreRoster, setHasMoreRoster] = useState(false);
-  const [showHidden, setShowHidden] = useState(false);
   const [selectedThreadId, setSelectedThreadId] = useState<number | null>(null);
   const [selectedThread, setSelectedThread] = useState<EpdsPost | null>(null);
-  const [aliasThreadId, setAliasThreadId] = useState<number | null>(null);
-  const [aliasValue, setAliasValue] = useState("");
-  const [folderDraft, setFolderDraft] = useState("");
-  const [poster] = useState("");
-  const [subject, setSubject] = useState("");
-  const [message, setMessage] = useState("");
-  const [files, setFiles] = useState<FileList | null>(null);
   const [isSending, setIsSending] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
@@ -94,9 +85,6 @@ export const ChatAppProvider: FC<Props> = ({ unmod, children }) => {
     if (activeBoardTagRef.current !== tag) return;
 
     setThreads((prev) => (threadsListEqual(prev, snapshot.threads) ? prev : snapshot.threads));
-    setHiddenThreads((prev) => (
-      threadsListEqual(prev, snapshot.hiddenThreads) ? prev : snapshot.hiddenThreads
-    ));
     setFolders((prev) => {
       if (prev.length === snapshot.folders.length
         && prev.every((f, i) => f.id === snapshot.folders[i]?.id && f.name === snapshot.folders[i]?.name)) {
@@ -247,7 +235,6 @@ export const ChatAppProvider: FC<Props> = ({ unmod, children }) => {
       list.map((thread) => (thread.id === threadId ? { ...thread, unreadCounter: 0 } : thread));
 
     setThreads((prev) => patch(prev));
-    setHiddenThreads((prev) => patch(prev));
 
     const tag = activeBoardTagRef.current;
     const cached = boardCacheRef.current[tag];
@@ -460,59 +447,14 @@ export const ChatAppProvider: FC<Props> = ({ unmod, children }) => {
     }
   }, [profileToken, boardTag, isMarkingAllRead, syncCurrentBoardRoster, refreshBoardsList]);
 
-  const setHidden = useCallback(async (threadId: number, hidden: boolean) => {
-    if (!profileToken) return;
-    await epdsApi.chatSetHidden(threadId, profileToken, hidden);
-    await syncCurrentBoardRoster();
-  }, [profileToken, syncCurrentBoardRoster]);
-
-  const renameThread = useCallback(async (threadId: number, alias: string | null) => {
-    if (!profileToken) return;
-    await epdsApi.chatSetAlias(threadId, profileToken, alias);
-    setAliasThreadId(null);
-    setAliasValue("");
-    await syncCurrentBoardRoster();
-  }, [profileToken, syncCurrentBoardRoster]);
-
-  const createFolder = useCallback(async () => {
-    if (!profileToken || !boardTag || folderDraft.trim().length === 0) return;
-    await epdsApi.chatCreateFolder(boardTag, profileToken, folderDraft.trim());
-    setFolderDraft("");
-    await syncCurrentBoardRoster();
-  }, [profileToken, boardTag, folderDraft, syncCurrentBoardRoster]);
-
-  const deleteFolder = useCallback(async (folderId: number) => {
-    if (!profileToken) return;
-    await epdsApi.chatDeleteFolder(folderId, profileToken);
-    await syncCurrentBoardRoster();
-  }, [profileToken, syncCurrentBoardRoster]);
-
-  const renameFolderOnChange = useCallback(async (folderId: number, name: string) => {
-    await epdsApi.chatRenameFolder(folderId, profileToken || undefined, name);
-    await syncCurrentBoardRoster();
-  }, [profileToken, syncCurrentBoardRoster]);
-
-  const sendMessage = useCallback(async (messageOverride?: string): Promise<boolean> => {
-    const text = (messageOverride ?? message).trim();
+  const sendMessage = useCallback(async (draft: string): Promise<boolean> => {
+    const text = draft.trim();
     if (!boardTag || !text) return false;
     if (selectedThreadId != null && selectedThread?.isBlocked) return false;
     setIsSending(true);
     try {
-      const markdownImages: string[] = [];
-      if (files?.length) {
-        // Parallel uploads keep the original all-or-nothing semantics
-        // (Promise.all rejects on the first failure) without the sequential
-        // round-trips per file.
-        const uploaded = await Promise.all(
-          Array.from(files).map((file) => pissykakaApi.uploadImage(file)),
-        );
-        markdownImages.push(...uploaded);
-      }
-      const payloadMessage = `${text}\n${markdownImages.join("\n")}`;
       const sent = await pissykakaApi.sendPost({
-        message: payloadMessage,
-        poster: poster || undefined,
-        subject: subject || undefined,
+        message: text,
         parentId: selectedThreadId ?? undefined,
         tag: selectedThreadId == null ? boardTag : undefined,
       });
@@ -540,10 +482,6 @@ export const ChatAppProvider: FC<Props> = ({ unmod, children }) => {
         await epdsApi.forceSync(createdPostId);
       }
 
-      setMessage("");
-      setFiles(null);
-      setSubject("");
-
       if (isReply && selectedThreadId != null) {
         const data = await epdsApi.chatThread(selectedThreadId);
         setSelectedThread(data.item);
@@ -560,20 +498,13 @@ export const ChatAppProvider: FC<Props> = ({ unmod, children }) => {
     }
   }, [
     boardTag,
-    message,
-    files,
-    poster,
-    subject,
     selectedThreadId,
     profileToken,
     syncCurrentBoardRoster,
     selectedThread,
   ]);
 
-  const submitPosting = useCallback(async (draft: string) => {
-    setMessage(draft);
-    return sendMessage(draft);
-  }, [sendMessage]);
+  const submitPosting = useCallback((draft: string) => sendMessage(draft), [sendMessage]);
 
   const value = useMemo<ChatAppContextValue>(() => ({
     profileToken,
@@ -584,11 +515,6 @@ export const ChatAppProvider: FC<Props> = ({ unmod, children }) => {
     boards,
     boardTag,
     selectBoard,
-    threads,
-    hiddenThreads,
-    folders,
-    showHidden,
-    setShowHidden,
     isLoading,
     isLoadingMore,
     hasMoreRoster,
@@ -596,30 +522,16 @@ export const ChatAppProvider: FC<Props> = ({ unmod, children }) => {
 
     selectedThreadId,
     loadThread,
-    closeThread,
 
     isThreadBlocked,
 
-    folderDraft,
-    setFolderDraft,
-    createFolder,
-    deleteFolder,
-    renameFolderOnChange,
     markAllRead,
     isMarkingAllRead,
-
-    aliasThreadId,
-    setAliasThreadId,
-    aliasValue,
-    setAliasValue,
-    renameThread,
-    setHidden,
 
     messages,
     messagesScrollToBottomOn,
 
     isSending,
-    setMessage,
     submitPosting,
 
     registerRosterScrollElement,
@@ -632,28 +544,15 @@ export const ChatAppProvider: FC<Props> = ({ unmod, children }) => {
     boards,
     boardTag,
     selectBoard,
-    threads,
-    hiddenThreads,
-    folders,
-    showHidden,
     isLoading,
     isLoadingMore,
     hasMoreRoster,
     groupedThreads,
     selectedThreadId,
     loadThread,
-    closeThread,
     isThreadBlocked,
-    folderDraft,
-    createFolder,
-    deleteFolder,
-    renameFolderOnChange,
     markAllRead,
     isMarkingAllRead,
-    aliasThreadId,
-    aliasValue,
-    renameThread,
-    setHidden,
     messages,
     messagesScrollToBottomOn,
     isSending,
