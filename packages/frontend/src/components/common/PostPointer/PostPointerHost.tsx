@@ -1,11 +1,15 @@
 'use client';
 
-import { FC, useCallback, useEffect, useRef, useState } from "react";
+import { FC, lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { EpdsPost, UnmodFlag } from "@umechan/shared";
 import { Popover } from "react-tiny-popover";
 import { epdsApi } from "@/api/epds";
-import { PostProto } from "@/components/common/PostProto/PostProto";
 import styles from "./PostPointer.module.css";
+
+// PostProto (and the textlint markdown parser it pulls in, ~27 KB gzip) is
+// only needed while a hover popover is open. Keeping it out of the initial
+// client graph removes it from every page load; the async chunk is fetched
+// on the first hover instead and shared with the chat bundle.
 
 /**
  * Single delegated host for all `>>` pointers on the page.
@@ -16,6 +20,10 @@ import styles from "./PostPointer.module.css";
  * hundreds, and the hover cache is a bounded LRU instead of an unbounded
  * module-level object.
  */
+
+const PostProto = lazy(() =>
+  import("@/components/common/PostProto/PostProto").then((m) => ({ default: m.PostProto })),
+);
 
 const POST_CACHE_LIMIT = 100;
 const HIDE_DELAY_MS = 500;
@@ -158,7 +166,11 @@ export const PostPointerHost: FC = () => {
   const popoverContent = isLoading
     ? <>Загрузка...</>
     : post !== undefined
-      ? <PostProto post={post} disableModal />
+      ? (
+        <Suspense fallback={<>Загрузка...</>}>
+          <PostProto post={post} disableModal />
+        </Suspense>
+      )
       : <></>;
 
   return (

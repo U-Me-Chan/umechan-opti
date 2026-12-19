@@ -1,9 +1,16 @@
-import { PostMDContent } from "@/components/common/PostMDContent/PostMDContent";
 import { PostMedia } from "@/components/common/PostMedia/PostMedia";
 import { Box } from "@/components/layout/Box/Box";
 import { formatDateTime } from "@/types/formatDateTime";
 import { ChatMessage } from "@/utils/chatViewModel";
-import { FC, memo } from "react";
+import { FC, memo, lazy, Suspense } from "react";
+
+// The textlint markdown parser (~27 KB gzip) is fetched on demand — the
+// first rendered message triggers the load. Until the chunk arrives the raw
+// message text is shown (progressive enhancement: most chat messages are
+// plain text, so the fallback is already readable).
+const PostMDContent = lazy(() =>
+  import("@/components/common/PostMDContent/PostMDContent").then((m) => ({ default: m.PostMDContent })),
+);
 
 type Props = {
   message: ChatMessage;
@@ -26,7 +33,9 @@ export const Message: FC<Props> = memo(function Message({ message, onQuoteClick 
 
       {message.message.trim() !== "" && (
         <Box flexDirection="column" gap="6px" style={{ backgroundColor: "var(--chat-message-bg)", borderRadius: '4px', padding: "6px 12px", width: 'fit-content' }}>
-          <PostMDContent message={message.message} isUnmod="true" />
+          <Suspense fallback={<span style={{ whiteSpace: "pre-wrap" }}>{message.message}</span>}>
+            <PostMDContent message={message.message} isUnmod="true" />
+          </Suspense>
         </Box>
       )}
 
