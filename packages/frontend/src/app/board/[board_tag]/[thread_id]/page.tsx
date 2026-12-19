@@ -24,12 +24,12 @@ export default async function ThreadPage(props: ThreadPageProps) {
   if (thread.item === null) {
     notFound();
   }
-  const imagesMap = makeMediaMap([thread.item]);
+  const gallery = makeMediaMap([thread.item]);
 
   return (
     <Layout unmod={searchParams.unmod}>
       <Card className="pageMainCardWrapper" title={getThreadSubject(thread.item)}>
-        <ImagesOnPageWrapper imagesMap={imagesMap}>
+        <ImagesOnPageWrapper gallery={gallery}>
           <ThreadProto post={thread.item} isFullVersion isUnmod={searchParams.unmod} />
         </ImagesOnPageWrapper>
       </Card>

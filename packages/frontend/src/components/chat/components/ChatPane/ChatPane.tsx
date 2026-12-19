@@ -30,7 +30,7 @@ export const ChatPane: FC<Props> = (props) => {
     <Box className={clsx(styles.root, isOpened && styles.rootOpened)} flexDirection="row" gap="8px" style={{ maxWidth: '100%' }} onClick={onClick}>
       <div className={styles.picture}>
         {Boolean(chatPictureUrl) && (
-          <img src={chatPictureUrl} alt="chat picture" className={styles.pictureImg} />
+          <img src={chatPictureUrl} alt="chat picture" className={styles.pictureImg} loading="lazy" decoding="async" width={48} height={48} />
         )}
       </div>
 

@@ -18,7 +18,7 @@ const toModalItem = (mediaItem: EpdsPostMedia): ImagesMapItem => [
 
 export const PostMedia = (props: Props) => {
   const isLocalModal = Boolean(props.disableGlobalModal);
-  const { imagesMap } = useContext(imagesOnPageContext);
+  const { gallery } = useContext(imagesOnPageContext);
   const { open: openMediaModal } = useContext(mediaModalHostContext);
 
   const localModalItem = useMemo(() => toModalItem(props.mediaItem), [props.mediaItem]);
@@ -30,7 +30,7 @@ export const PostMedia = (props: Props) => {
   const isYoutubeVideo = props.mediaItem.mediaType === EpdsPostMediaType.YOUTUBE;
   const globalIndex = isLocalModal
     ? -1
-    : imagesMap.findIndex((item) => item[0] === props.mediaItem.urlOrigin);
+    : gallery.indexByUrl.get(props.mediaItem.urlOrigin) ?? -1;
 
   return (
     <div
@@ -48,11 +48,14 @@ export const PostMedia = (props: Props) => {
 
         if (globalIndex < 0) return;
 
-        openMediaModal({ items: imagesMap, index: globalIndex, navigation: true });
+        openMediaModal({ items: gallery.items, index: globalIndex, navigation: true });
       }}
     >
       <img
         src={isYoutubeVideo ? "https://rkn.gov.ru" : props.mediaItem.urlPreview}
+        loading="lazy"
+        decoding="async"
+        {...(isYoutubeVideo ? { width: 252, height: 141 } : {})}
         style={{ objectFit: "contain", maxWidth: "100%", maxHeight: "100%" }}
         alt={isYoutubeVideo ? "yt video" : "post media"}
       />

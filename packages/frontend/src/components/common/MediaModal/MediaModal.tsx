@@ -83,6 +83,7 @@ export const MediaModal = (props: Props) => {
               onClick={(ev) => ev.stopPropagation()}
               key={props.item[0]}
               src={props.item[0]}
+              decoding="async"
               className={styles.media}
               style={{
                 background: 'rgba(0, 0, 0, 0.9)'

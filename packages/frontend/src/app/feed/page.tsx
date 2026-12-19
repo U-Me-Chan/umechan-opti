@@ -21,7 +21,7 @@ export default async function FeedPage(props: FeedPageProps) {
     searchParams.unmod,
   );
 
-  const imagesMap = makeMediaMap(threads.items);
+  const gallery = makeMediaMap(threads.items);
 
   const paginator = (
     <Paginator
@@ -36,7 +36,7 @@ export default async function FeedPage(props: FeedPageProps) {
   return (
     <Layout unmod={searchParams.unmod}>
       <Card className="pageMainCardWrapper" title='Последнее'>
-        <ImagesOnPageWrapper imagesMap={imagesMap}>
+        <ImagesOnPageWrapper gallery={gallery}>
           <Box flexDirection='column' gap='12px' style={{ width: '100%' }}>
             {paginator}
 

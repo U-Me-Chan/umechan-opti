@@ -5,7 +5,7 @@ import {
   modalPostFormContextDefaultValue,
   ModalPostFormContextType
 } from "@/utils/contexts/modalPostForm";
-import { ImagesMap, imagesOnPageContext } from "@/utils/contexts/imagesOnPage";
+import { ImagesGallery, imagesOnPageContext } from "@/utils/contexts/imagesOnPage";
 import { ReplyMap, threadReplyMapContext } from "@/utils/contexts/threadReplyMap";
 import { PropsWithChildren, useState } from "react";
 import { MediaModalHostProvider } from "@/components/common/MediaModal/MediaModalHost";
@@ -30,9 +30,9 @@ export const ThreadReplyMapWrapper = (props: PropsWithChildren<{ replyMap: Reply
   );
 };
 
-export const ImagesOnPageWrapper = (props: PropsWithChildren<{ imagesMap: ImagesMap }>) => {
+export const ImagesOnPageWrapper = (props: PropsWithChildren<{ gallery: ImagesGallery }>) => {
   return (
-    <imagesOnPageContext.Provider value={{ imagesMap: props.imagesMap }}>
+    <imagesOnPageContext.Provider value={{ gallery: props.gallery }}>
       {props.children}
     </imagesOnPageContext.Provider>
   );
