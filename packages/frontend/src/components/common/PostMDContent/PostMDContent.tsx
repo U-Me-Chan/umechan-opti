@@ -24,12 +24,37 @@ type Props = {
   isUnmod: UnmodFlag;
 };
 
+// textlint's markdown parser is the heaviest CPU work per post (a 500-reply
+// thread parses hundreds of messages per SSR). The AST is read-only downstream,
+// so parse results are cached by message text in a bounded LRU shared by SSR
+// and hydration.
+const AST_CACHE_LIMIT = 200;
+const astCache = new Map<string, TxtNode[]>();
+
+const parseCached = (text: string): TxtNode[] => {
+  const hit = astCache.get(text);
+  if (hit !== undefined) {
+    // Refresh recency.
+    astCache.delete(text);
+    astCache.set(text, hit);
+    return hit;
+  }
+
+  const parsed = parse(text).children as TxtNode[];
+  astCache.set(text, parsed);
+  if (astCache.size > AST_CACHE_LIMIT) {
+    const oldest = astCache.keys().next().value;
+    if (oldest !== undefined) astCache.delete(oldest);
+  }
+  return parsed;
+};
+
 export const PostMDContent = memo(function PostMDComponentInner(props: Props) {
-  const root = parse(tunePostMessage(props.message));
+  const root = parseCached(tunePostMessage(props.message));
 
   return (
     <Box flexDirection='column' justifyContent='flex-start' alignItems='flex-start' gap='var(--post-content-gap)'>
-      <PostContent root={root.children as TxtNode[]} path="root" isUnmod={props.isUnmod} />
+      <PostContent root={root} path="root" isUnmod={props.isUnmod} />
     </Box>
   );
 });
