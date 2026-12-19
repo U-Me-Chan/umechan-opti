@@ -500,9 +500,13 @@ export const ChatAppProvider: FC<Props> = ({ unmod, children }) => {
     try {
       const markdownImages: string[] = [];
       if (files?.length) {
-        for (let i = 0; i < files.length; i++) {
-          markdownImages.push(await pissykakaApi.uploadImage(files[i]));
-        }
+        // Parallel uploads keep the original all-or-nothing semantics
+        // (Promise.all rejects on the first failure) without the sequential
+        // round-trips per file.
+        const uploaded = await Promise.all(
+          Array.from(files).map((file) => pissykakaApi.uploadImage(file)),
+        );
+        markdownImages.push(...uploaded);
       }
       const payloadMessage = `${text}\n${markdownImages.join("\n")}`;
       const sent = await pissykakaApi.sendPost({

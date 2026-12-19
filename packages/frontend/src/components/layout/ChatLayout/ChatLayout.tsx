@@ -1,5 +1,3 @@
-'use server';
-
 import { Box } from "../Box/Box";
 import { ModalPostForm } from "@/components/common/ModalPostForm/ModalPostForm";
 import styles from './ChatLayout.module.css';

@@ -52,6 +52,7 @@ export const PrettyScrollbarContainer = forwardRef<HTMLDivElement, Props>(functi
   const pinnedToBottomRef = useRef(false);
   const hideTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const scrollBottomRafRef = useRef<number | undefined>(undefined);
+  const scrollRafRef = useRef<number | undefined>(undefined);
 
   const scrollToBottomEnabled = scrollToBottomOn !== undefined;
 
@@ -107,18 +108,26 @@ export const PrettyScrollbarContainer = forwardRef<HTMLDivElement, Props>(functi
   }, [scrollToBottomEnabled, scheduleScrollToEnd, scrollToBottomOn]);
 
   const onScroll = useCallback(() => {
-    const el = rootRef.current;
-    if (!el) return;
+    // Scroll events fire at 60–120 Hz; collapse them to at most one DOM
+    // update per animation frame.
+    if (scrollRafRef.current != null) return;
 
-    if (scrollToBottomEnabled) {
-      pinnedToBottomRef.current = isNearBottom(el);
-    }
+    scrollRafRef.current = requestAnimationFrame(() => {
+      scrollRafRef.current = undefined;
 
-    el.classList.add("chat-thread-sidebar-scroll--active");
-    if (hideTimerRef.current) clearTimeout(hideTimerRef.current);
-    hideTimerRef.current = setTimeout(() => {
-      el.classList.remove("chat-thread-sidebar-scroll--active");
-    }, 1000);
+      const el = rootRef.current;
+      if (!el) return;
+
+      if (scrollToBottomEnabled) {
+        pinnedToBottomRef.current = isNearBottom(el);
+      }
+
+      el.classList.add("chat-thread-sidebar-scroll--active");
+      if (hideTimerRef.current) clearTimeout(hideTimerRef.current);
+      hideTimerRef.current = setTimeout(() => {
+        el.classList.remove("chat-thread-sidebar-scroll--active");
+      }, 1000);
+    });
   }, [scrollToBottomEnabled]);
 
   useEffect(
@@ -126,6 +135,9 @@ export const PrettyScrollbarContainer = forwardRef<HTMLDivElement, Props>(functi
       if (hideTimerRef.current) clearTimeout(hideTimerRef.current);
       if (scrollBottomRafRef.current != null) {
         cancelAnimationFrame(scrollBottomRafRef.current);
+      }
+      if (scrollRafRef.current != null) {
+        cancelAnimationFrame(scrollRafRef.current);
       }
     },
     [],

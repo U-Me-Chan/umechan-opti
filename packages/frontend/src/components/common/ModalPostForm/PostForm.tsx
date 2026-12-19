@@ -63,21 +63,20 @@ export const PostForm = () => {
     if (modalState.files?.length) {
       pushToLog('found files, send them to filestore...');
 
-      try {
-        for (let i = 0; i < modalState.files.length; i++) {
-          const file = modalState.files[i];
+      // Parallel uploads, file order preserved; a failed file is logged and
+      // skipped, exactly like the previous sequential loop.
+      const uploaded = await Promise.all(
+        Array.from(modalState.files).map(async (file) => {
           try {
-            const mdUri = await pissykakaApi.uploadImage(file);
-            mdImages.push(mdUri);
+            return await pissykakaApi.uploadImage(file);
           } catch (error) {
             pushToLog(`error while uploading file: ${file.name} ${(error as Error).message}`);
+            return null;
           }
-        }
-      } catch {
-        pushToLog('image upload failed!');
-      } finally {
-        pushToLog('uploading done');
-      }
+        }),
+      );
+      mdImages.push(...uploaded.filter((uri): uri is string => uri !== null));
+      pushToLog('uploading done');
     }
 
     try {

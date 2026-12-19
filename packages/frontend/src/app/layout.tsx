@@ -21,7 +21,7 @@ export default async function RootLayout(props: Readonly<{ children: React.React
   const { children } = props;
 
   return (
-    <html lang="en">
+    <html lang="ru">
       <AppProviders>
         <Box as='body' className={clsx(inter.className, 'body')}>
           {children}
