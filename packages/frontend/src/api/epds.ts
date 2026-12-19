@@ -88,7 +88,9 @@ export const epdsApi = {
   threadsList: async (
     boardTag: string,
     offset = 0,
-    limit = Number(process.env.NEXT_PUBLIC_DEFAULT_LIMIT),
+    // `|| 20` guards against an unset NEXT_PUBLIC_DEFAULT_LIMIT: Number(undefined)
+    // is NaN and would build an invalid `limit=NaN` URL (SSR 500). 20 matches .env.example.
+    limit = Number(process.env.NEXT_PUBLIC_DEFAULT_LIMIT) || 20,
     unmod: UnmodFlag = "false",
   ) => {
     return epdsRequest<EpdsResponseBoardThreads>(`/v2/board/${boardTag}/threads`, {
@@ -101,7 +103,7 @@ export const epdsApi = {
   },
   feed: async (
     offset = 0,
-    limit = Number(process.env.NEXT_PUBLIC_DEFAULT_LIMIT),
+    limit = Number(process.env.NEXT_PUBLIC_DEFAULT_LIMIT) || 20, // NaN guard, see threadsList
     unmod: UnmodFlag = "false",
   ) => {
     return epdsRequest<EpdsResponseFeed>("/v2/feed", { params: { offset, limit, unmod }, revalidate: true });
