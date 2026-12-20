@@ -240,6 +240,41 @@ describe("sync: getFullThreadsV2", () => {
 
     assert.deepEqual(calls.threadPosts, [rootId], "an unseen embedded reply must trigger a refetch");
   });
+
+  it("deep mode sweeps the whole index and catches drift beyond the early-stop", async () => {
+    const db = await initTestDb();
+    const board = makeBoard(18, "deep-tech", "Tech");
+    await seedBoards(db, [board]);
+
+    // Page 0 (limit=10): ten threads fully synced in DB (updated_at matches).
+    const syncedThreads = Array.from({ length: 10 }, (_, i) => makePost(3000 + i, 18));
+    await seedPosts(db, syncedThreads);
+
+    // Page 1: one drifted thread (never stored) sitting beyond the early-stop horizon.
+    const driftedThread = makePost(3010, 18);
+    const indexThreads = [...syncedThreads, driftedThread];
+    const handlers = { onBoards: async () => undefined, onFullThread: async () => undefined };
+
+    // Normal mode: the early-stop at the fully-synced page 0 never sees thread 3010.
+    const normal = makeStubSource({
+      boards: [board],
+      threadsByTag: { "deep-tech": indexThreads },
+      fullThreads: new Map([[3010, driftedThread]]),
+    });
+    await getFullThreadsV2(normal.source, handlers, db);
+    assert.equal(normal.calls.threadsList.length, 1, "normal mode must early-stop after the first fully-synced page");
+    assert.deepEqual(normal.calls.threadPosts, [], "normal mode must skip the drifted thread beyond the early-stop");
+
+    // Deep mode: sweeps the whole index and refetches the drifted thread.
+    const deep = makeStubSource({
+      boards: [board],
+      threadsByTag: { "deep-tech": indexThreads },
+      fullThreads: new Map([[3010, driftedThread]]),
+    });
+    await getFullThreadsV2(deep.source, handlers, db, { deep: true });
+    assert.equal(deep.calls.threadsList.length, 2, "deep mode must page through the whole index");
+    assert.deepEqual(deep.calls.threadPosts, [3010], "deep mode must catch drift beyond the early-stop horizon");
+  });
 });
 
 describe("sync: createSyncService over stub HTTP API", () => {

@@ -12,7 +12,7 @@ export const createSyncService = async (baseUrl: string) => {
 
   let isFirstFullSync = true;
 
-  const updateAll = async () => {
+  const updateAll = async (options: { deep?: boolean } = {}) => {
     const runId = newRunId();
     if (isFirstFullSync) {
       isFirstFullSync = false;
@@ -25,7 +25,8 @@ export const createSyncService = async (baseUrl: string) => {
       return;
     }
 
-    logger.info("Full sync (streaming via getFullThreadsV2)...");
+    const mode = options.deep ? "deep sweep" : "streaming";
+    logger.info(`Full sync (${mode} via getFullThreadsV2)...`);
     await getFullThreadsV2(source, {
       onBoards: async (boards) => {
         logger.info("Update database (boards)...");
@@ -35,7 +36,7 @@ export const createSyncService = async (baseUrl: string) => {
         logger.debug(`Update database (posts), thread id=${thread.id}`);
         await processPosts([thread], db, runId);
       },
-    }, db);
+    }, db, { deep: options.deep });
   };
 
   const updatePartial = async (threadId: number) => {

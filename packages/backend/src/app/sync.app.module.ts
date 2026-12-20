@@ -1,5 +1,6 @@
 import { createDbConnection } from "@/core/db/connection";
 import {
+  deepSyncIntervalSeconds,
   fullSyncIntervalSeconds,
   pissykakaApi,
   syncSocketPath,
@@ -61,8 +62,10 @@ export class SyncAppModule extends AppModule {
   }
 
   /**
-   * Initial full sync, then a periodic one every `fullSyncIntervalSeconds`.
-   * Every run goes through the lock, so it never overlaps with force_sync work.
+   * Initial full sync, then a periodic one every `fullSyncIntervalSeconds`. Every
+   * `deepSyncIntervalSeconds` a deep sync (full board-index sweep, no early-stop) runs
+   * to catch content drift beyond the periodic sync's horizon. Every run goes through
+   * the lock, so it never overlaps with force_sync work.
    */
   private async runLoop(syncService: CreateSyncServiceReturn, lock: SyncLock): Promise<void> {
     if (this.opts.noFullSync) {
@@ -72,6 +75,7 @@ export class SyncAppModule extends AppModule {
 
     const run = lock;
     const fullSyncIntervalMs = fullSyncIntervalSeconds * 1000;
+    const deepSyncIntervalMs = deepSyncIntervalSeconds * 1000;
 
     logger.info("Running initial full sync...");
     measureTime("fetch_all", "start");
@@ -81,6 +85,8 @@ export class SyncAppModule extends AppModule {
     } catch (e) {
       logger.error(`Error in initial full sync: ${e}`);
     }
+
+    let nextDeepSyncAt = Date.now() + deepSyncIntervalMs;
 
     while (!this.stopped) {
       logger.info(`Sleeping ${fullSyncIntervalMs}ms before next full sync`);
@@ -95,6 +101,18 @@ export class SyncAppModule extends AppModule {
         logger.info(`Periodic full sync ended with ${measureTime("full_sync", "end")}ms`);
       } catch (e) {
         logger.error(`Error in periodic full sync: ${e}`);
+      }
+
+      if (Date.now() >= nextDeepSyncAt) {
+        try {
+          logger.info("Running deep sync (full board index sweep)...");
+          measureTime("deep_sync", "start");
+          await run(() => syncService.updateAll({ deep: true }));
+          logger.info(`Deep sync ended with ${measureTime("deep_sync", "end")}ms`);
+        } catch (e) {
+          logger.error(`Error in deep sync: ${e}`);
+        }
+        nextDeepSyncAt = Date.now() + deepSyncIntervalMs;
       }
     }
   }

@@ -2,6 +2,11 @@ export const pissykakaHostname = process.env.PISSYKAKA_HOSTNAME || "scheoble.xyz
 export const pissykakaApi = process.env.PISSYKAKA_API || "https://scheoble.xyz/api";
 /** Seconds between periodic full sync runs (only when full sync is enabled). */
 export const fullSyncIntervalSeconds = Number(process.env.FULL_SYNC_INTERVAL_SECONDS) || 3600; // 1 hour
+/**
+ * Seconds between deep sync runs: a full sweep of every board's thread index
+ * (no early-stop) that catches content drift beyond the periodic sync's horizon.
+ */
+export const deepSyncIntervalSeconds = Number(process.env.DEEP_SYNC_INTERVAL_SECONDS) || 3600; // 1 hour
 export const fetchEntitiesFromApiBaseLimit = Number(process.env.FETCH_ENTITIES_FROM_API_BASE_LIMIT) || 20;
 export const fetchEntitiesMaxParallelJobs = Number(process.env.FETCH_ENTITIES_MAX_PARALLEL_JOBS) || 10;
 

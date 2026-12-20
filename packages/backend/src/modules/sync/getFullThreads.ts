@@ -10,11 +10,14 @@ const BOARD_INDEX_MAX_PAGES = 1000;
 /**
  * Fetches board thread index page by page. Stops early when `db` is set and an entire page
  * has every thread present in DB with matching updated_at (board list is bump-ordered).
+ * Pass `deep` to skip the early-stop and sweep the whole index, so content drift on older
+ * pages (moderation/edits that never bumped updated_at) is not missed.
  */
 const fetchBoardThreadIndex = async (
   source: SyncSource,
   tag: string,
   db?: DbConnection,
+  deep = false,
 ): Promise<ResponsePost[]> => {
   const list: ResponsePost[] = [];
   const limit = fetchEntitiesFromApiBaseLimit;
@@ -27,7 +30,7 @@ const fetchBoardThreadIndex = async (
     list.push(...posts);
     offset += posts.length;
 
-    if (db) {
+    if (db && !deep) {
       const storedUpdatedAt = await db.posts.getUpdatedAtByIds(posts.map((t) => t.id));
       const pageFullySynced = posts.every((thread) => {
         const dbUpdatedAt = storedUpdatedAt.get(thread.id);
@@ -92,11 +95,15 @@ import type { GetFullThreadsV2Handlers } from "./sync.types";
  *
  * When `db` is passed, skips full fetch if root Post.updatedAt matches index updated_at
  * (assumes board index updated_at reflects whole-thread activity, not OP-only).
+ *
+ * `options.deep` disables the index early-stop so the whole board index is swept; use it
+ * for the periodic deep resync that catches content drift beyond the early-stop horizon.
  */
 export const getFullThreadsV2 = async (
   source: SyncSource,
   handlers: GetFullThreadsV2Handlers,
   db?: DbConnection,
+  options: { deep?: boolean } = {},
 ) => {
   logger.info("Fetch boards list...");
   const boards = await source.getBoardsList();
@@ -111,7 +118,7 @@ export const getFullThreadsV2 = async (
       fetchEntitiesMaxParallelJobs,
       (tag) => () => {
         logger.debug(`Fetch ${tag} threads`);
-        return fetchBoardThreadIndex(source, tag, db);
+        return fetchBoardThreadIndex(source, tag, db, options.deep);
       },
     )
   ).flatMap((_) => _);
