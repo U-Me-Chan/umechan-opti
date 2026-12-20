@@ -150,6 +150,96 @@ describe("sync: getFullThreadsV2", () => {
     const techIndexCalls = calls.threadsList.filter((call) => call.tag === "tech");
     assert.equal(techIndexCalls.length, 1, "index pagination stops after a fully-synced page");
   });
+
+  it("fetches threads whose content changed without an updated_at bump", async () => {
+    const db = await initTestDb();
+    const dataset = buildDataset(2);
+    const { source } = makeStubSource(dataset);
+    await seedBoards(db, dataset.boards);
+    await seedPosts(db, dataset.threadsByTag.tech);
+
+    // Upstream moderation rewrites the message but keeps updated_at unchanged,
+    // so a bump-only filter would never re-fetch this thread.
+    dataset.threadsByTag.tech[0].message = "Данные удалены по причине: Неприлично! 😡";
+
+    const fetched: number[] = [];
+    await getFullThreadsV2(
+      source,
+      {
+        onBoards: async () => undefined,
+        onFullThread: async (thread) => {
+          fetched.push(thread.id);
+        },
+      },
+      db,
+    );
+
+    assert.ok(fetched.includes(1000), "root content change must trigger a refetch even without a bump");
+    assert.ok(!fetched.includes(1001), "unchanged thread must stay skipped");
+  });
+
+  it("fetches threads when an embedded reply changed without a bump", async () => {
+    const db = await initTestDb();
+    const board = makeBoard(1, "tech", "Tech");
+    await seedBoards(db, [board]);
+
+    const rootId = 1000;
+    const replyId = 1001;
+    // DB: root + reply with the original content.
+    await seedPosts(db, [makePost(rootId, 1), makePost(replyId, 1, { parent_id: rootId })]);
+
+    // Index: root unchanged, but the embedded reply was rewritten (moderation)
+    // while its updated_at stayed the same.
+    const indexThread = makePost(rootId, 1, {
+      replies: [makePost(replyId, 1, { parent_id: rootId, message: "Данные удалены по причине: Неприлично!" })],
+    });
+
+    const { source, calls } = makeStubSource({
+      boards: [board],
+      threadsByTag: { tech: [indexThread] },
+      fullThreads: new Map([[rootId, makePost(rootId, 1)]]),
+    });
+
+    await getFullThreadsV2(
+      source,
+      { onBoards: async () => undefined, onFullThread: async () => undefined },
+      db,
+    );
+
+    assert.deepEqual(calls.threadPosts, [rootId], "embedded reply change must refetch the whole thread");
+  });
+
+  it("fetches threads when the index carries a reply not present in db", async () => {
+    const db = await initTestDb();
+    const board = makeBoard(17, "unseen-tech", "Tech");
+    await seedBoards(db, [board]);
+
+    // Unique id space: the shared per-process test db may still hold post 1001 from
+    // an earlier test, so this test uses its own ids to guarantee the reply is absent.
+    const rootId = 1700;
+    const unseenReplyId = 1701;
+    // DB: only the root. The reply was never stored (e.g. a sage reply that never
+    // bumped the thread, so the bump-only filter would miss it).
+    await seedPosts(db, [makePost(rootId, 17)]);
+
+    const indexThread = makePost(rootId, 17, {
+      replies: [makePost(unseenReplyId, 17, { parent_id: rootId })],
+    });
+
+    const { source, calls } = makeStubSource({
+      boards: [board],
+      threadsByTag: { "unseen-tech": [indexThread] },
+      fullThreads: new Map([[rootId, makePost(rootId, 17)]]),
+    });
+
+    await getFullThreadsV2(
+      source,
+      { onBoards: async () => undefined, onFullThread: async () => undefined },
+      db,
+    );
+
+    assert.deepEqual(calls.threadPosts, [rootId], "an unseen embedded reply must trigger a refetch");
+  });
 });
 
 describe("sync: createSyncService over stub HTTP API", () => {

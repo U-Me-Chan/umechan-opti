@@ -7,6 +7,19 @@ import type { createDbConnection } from "./connection";
  */
 export type DbConnection = Awaited<ReturnType<typeof createDbConnection>>;
 
+/**
+ * Per-post snapshot the sync content-diff reads from the DB. Enough to decide
+ * whether an indexed short thread (root + its latest replies) changed in content
+ * even when its updated_at did not move: upstream moderation and author edits
+ * rewrite message/subject/poster without bumping updated_at.
+ */
+export type PostSyncSnapshot = {
+  updatedAt: number;
+  message: string;
+  subject: string;
+  poster: string;
+};
+
 /** Input shape for db.posts.syncPostsAndMedia. */
 export type SyncedMediaInput = {
   postId: number;

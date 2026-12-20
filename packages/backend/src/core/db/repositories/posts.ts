@@ -1,5 +1,5 @@
 import type { ResponsePost } from "@/sources/contracts";
-import type { SyncedMediaInput } from "@/core/db/db.types";
+import type { PostSyncSnapshot, SyncedMediaInput } from "@/core/db/db.types";
 import { DataSource, In } from "typeorm";
 import { Media } from "@/core/db/entities/Media";
 import { Post } from "@/core/db/entities/Post";
@@ -92,6 +92,31 @@ export const dbModelPosts = (dataSource: DataSource) => ({
         .getMany();
       for (const row of rows) {
         result.set(Number(row.id), row.updatedAt);
+      }
+    }
+    return result;
+  },
+  getPostSnapshotsByIds: async (ids: number[]) => {
+    const result = new Map<number, PostSyncSnapshot>();
+    if (!ids.length) return result;
+    for (const chunk of chunkArray(ids, SQL_IN_CHUNK_SIZE)) {
+      const rows = await dataSource
+        .getRepository(Post)
+        .createQueryBuilder("post")
+        .select("post.id", "id")
+        .addSelect("post.updatedAt", "updatedAt")
+        .addSelect("post.message", "message")
+        .addSelect("post.subject", "subject")
+        .addSelect("post.poster", "poster")
+        .where("post.id IN (:...ids)", { ids: chunk })
+        .getRawMany();
+      for (const row of rows) {
+        result.set(Number(row.id), {
+          updatedAt: Number(row.updatedAt),
+          message: row.message ?? "",
+          subject: row.subject ?? "",
+          poster: row.poster ?? "",
+        });
       }
     }
     return result;

@@ -120,11 +120,38 @@ export const getFullThreadsV2 = async (
 
   let threadsToFetch = shortThreads;
   if (db) {
-    const storedUpdatedAt = await db.posts.getUpdatedAtByIds(shortThreads.map((t) => t.id));
+    // One round-trip: snapshot every root and embedded reply the index carries,
+    // so the content-diff below runs without per-thread queries.
+    const snapshotIds: number[] = [];
+    for (const thread of shortThreads) {
+      snapshotIds.push(thread.id);
+      for (const reply of thread.replies) {
+        snapshotIds.push(reply.id);
+      }
+    }
+    const snapshots = await db.posts.getPostSnapshotsByIds(snapshotIds);
     threadsToFetch = shortThreads.filter((thread) => {
-      const dbUpdatedAt = storedUpdatedAt.get(thread.id);
-      if (dbUpdatedAt === undefined) return true;
-      return dbUpdatedAt !== thread.updated_at;
+      const root = snapshots.get(thread.id);
+      // Thread not stored yet -> full fetch.
+      if (!root) return true;
+      // Bump-driven change (a new reply or an edit that moved updated_at).
+      if (root.updatedAt !== thread.updated_at) return true;
+      // Content drift without a bump: upstream moderation (deletePostByOwnerChan)
+      // and author edits (updatePostByAuthor) rewrite the text but leave updated_at
+      // untouched, so a bump-only filter would never re-fetch them. The board index
+      // query selects subject for the root but not for replies, so replies are
+      // compared on message/poster only.
+      if (root.message !== thread.message) return true;
+      if (root.subject !== thread.subject) return true;
+      if (root.poster !== thread.poster) return true;
+      for (const reply of thread.replies) {
+        const replySnap = snapshots.get(reply.id);
+        // Reply not stored yet (e.g. a sage reply that never bumped the thread).
+        if (!replySnap) return true;
+        if (replySnap.message !== reply.message) return true;
+        if (replySnap.poster !== reply.poster) return true;
+      }
+      return false;
     });
     const skipped = shortThreads.length - threadsToFetch.length;
     logger.info(
