@@ -9,7 +9,9 @@ import {
   EpdsResponseChatThread,
   EpdsResponsePostById,
   EpdsResponseForceSync,
+  EpdsResponseJournal,
   EpdsResponseThread,
+  EpdsJournalQuery,
   UnmodFlag,
 } from "@umechan/shared";
 
@@ -130,6 +132,26 @@ export const epdsApi = {
   },
   forceSync: async (threadId: number) => {
     return epdsRequest<EpdsResponseForceSync>("/v2/util/force_sync", { method: "POST", body: { thread_id: threadId } });
+  },
+  /**
+   * Sync change journal, newest first. No ISR on purpose: the journal is
+   * live operational data and the page must reflect it as of request time
+   * (revalidate: false => the fetch carries no `next` cache config, so Next
+   * treats the read as dynamic).
+   */
+  journal: async (query: EpdsJournalQuery = {}) => {
+    return epdsRequest<EpdsResponseJournal>("/v2/util/journal", {
+      params: {
+        table_name: query.tableName,
+        op: query.op,
+        sync_run_id: query.syncRunId,
+        record_key: query.recordKey,
+        created_from: query.createdFrom,
+        created_to: query.createdTo,
+        offset: query.offset,
+        limit: query.limit,
+      },
+    });
   },
   chatIdentify: async (passphrase: string) => {
     return epdsRequest<EpdsResponseChatIdentify>("/v2/chat/identify", { method: "POST", body: { passphrase } });

@@ -1,0 +1,113 @@
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+}
+
+.entry {
+  border: 1px solid var(--card-border-color);
+  border-radius: var(--card-border-radius);
+  padding: 8px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  font-size: 13px;
+}
+
+.time {
+  font-family: monospace;
+  white-space: nowrap;
+}
+
+.badgeUpdate,
+.badgeDelete {
+  font-size: 11px;
+  font-weight: bold;
+  padding: 1px 6px;
+  border-radius: 4px;
+}
+
+.badgeUpdate {
+  background: rgba(255, 193, 7, 0.25);
+}
+
+.badgeDelete {
+  background: rgba(244, 67, 54, 0.25);
+}
+
+.tableName {
+  font-weight: bold;
+}
+
+.recordKey,
+.runId {
+  font-family: monospace;
+  font-size: 12px;
+}
+
+.runId {
+  margin-left: auto;
+  opacity: 0.55;
+}
+
+.changes {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.changeRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+  font-size: 13px;
+}
+
+.fieldName {
+  font-family: monospace;
+  font-weight: bold;
+  white-space: nowrap;
+}
+
+.oldValue,
+.newValue {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 160px;
+  overflow-y: auto;
+  flex: 1 1 240px;
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+
+.oldValue {
+  background: rgba(244, 67, 54, 0.08);
+}
+
+.newValue {
+  background: rgba(76, 175, 80, 0.08);
+}
+
+.arrow {
+  opacity: 0.6;
+}
+
+.deletedMark {
+  opacity: 0.6;
+  font-style: italic;
+  font-size: 12px;
+}
+
+.empty {
+  opacity: 0.6;
+  font-style: italic;
+}

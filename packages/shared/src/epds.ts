@@ -83,3 +83,42 @@ type EpdsPostCount = {
   replies: number;
 };
 
+/** One column transition of a journal entry; `new` is absent for DELETE. */
+export type EpdsJournalColumnChange = {
+  old: unknown;
+  new?: unknown;
+};
+
+/**
+ * One sync change journal row, as returned by GET /v2/util/journal. The
+ * journal is table-agnostic: `changes` maps a column name to its old -> new
+ * transition, so any table can be recorded without wire-format changes.
+ */
+export type EpdsJournalEntry = {
+  id: number;
+  /** Creation time, epoch milliseconds. */
+  createdAt: number;
+  syncRunId: string;
+  tableName: string;
+  /** Primary key of the changed record, as a string (bigint-safe). */
+  recordKey: string;
+  op: "UPDATE" | "DELETE";
+  changes: Record<string, EpdsJournalColumnChange>;
+};
+
+export type EpdsResponseJournal = { items: EpdsJournalEntry[]; count: number };
+
+/** Filters + pagination for the journal read API; every field is optional. */
+export type EpdsJournalQuery = {
+  tableName?: string;
+  op?: "UPDATE" | "DELETE";
+  syncRunId?: string;
+  recordKey?: string;
+  /** Inclusive lower bound on `createdAt`, epoch ms. */
+  createdFrom?: number;
+  /** Inclusive upper bound on `createdAt`, epoch ms. */
+  createdTo?: number;
+  offset?: number;
+  limit?: number;
+};
+

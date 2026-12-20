@@ -1,0 +1,48 @@
+.root {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px 12px;
+  width: 100%;
+}
+
+.field {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.field span {
+  font-size: 11px;
+  opacity: 0.7;
+}
+
+.field input,
+.field select {
+  font: inherit;
+  font-size: 13px;
+  padding: 2px 6px;
+  border: 1px solid var(--card-border-color);
+  border-radius: var(--card-border-radius);
+  background: var(--page-bg-color);
+  color: inherit;
+  max-width: 220px;
+}
+
+.submit {
+  font: inherit;
+  font-size: 13px;
+  padding: 3px 10px;
+  border: 1px solid var(--card-border-color);
+  border-radius: var(--card-border-radius);
+  background: var(--post-bg-color);
+  color: inherit;
+  cursor: pointer;
+}
+
+.reset {
+  font-size: 13px;
+  text-decoration: underline;
+  opacity: 0.7;
+  padding-bottom: 4px;
+}
