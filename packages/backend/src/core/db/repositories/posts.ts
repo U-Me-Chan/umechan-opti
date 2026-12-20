@@ -121,6 +121,16 @@ export const dbModelPosts = (dataSource: DataSource) => ({
     }
     return result;
   },
+  /** Board id a post belongs to, or null when the post is absent. */
+  getBoardIdById: async (id: number): Promise<number | null> => {
+    const row = await dataSource
+      .getRepository(Post)
+      .createQueryBuilder("post")
+      .select("post.boardId", "boardId")
+      .where("post.id = :id", { id })
+      .getRawOne<{ boardId: string | null }>();
+    return row?.boardId != null ? Number(row.boardId) : null;
+  },
   insert: async (post: ResponsePost) => {
     const postRepository = dataSource.getRepository(Post);
     const newPost = postRepository.create({

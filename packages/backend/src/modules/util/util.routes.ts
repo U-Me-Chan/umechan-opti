@@ -11,7 +11,7 @@ import type { ReqForceSync, ReqJournal, UtilRouteDeps } from "./util.types";
  * module) and force_sync are merged here; /metrics and /util/la were removed.
  */
 export const bindUtilRoutes = (fastify: FastifyInstance, deps: UtilRouteDeps) => {
-  const { requestForceSync, health, journal } = deps;
+  const { requestForceSync, health, journal, notifyRevalidate } = deps;
 
   // Liveness/readiness probe. No auth: it must stay reachable for load
   // balancers and uptime checks. Reports database connectivity as well.
@@ -35,6 +35,21 @@ export const bindUtilRoutes = (fastify: FastifyInstance, deps: UtilRouteDeps) =>
       if (Number.isFinite(threadId) && threadId > 0) {
         if (requestForceSync) {
           await requestForceSync(threadId);
+          // Best-effort: drop the frontend's stale ISR cache for this thread
+          // and its board so a freshly synced reply shows up immediately.
+          // Never fails force_sync — the webhook swallows its own errors and
+          // the frontend ISR TTL is the fallback.
+          if (notifyRevalidate) {
+            try {
+              await notifyRevalidate(threadId);
+            } catch (err) {
+              logger.warn(
+                `[force_sync] revalidate webhook failed for thread ${threadId}: ${
+                  err instanceof Error ? err.message : String(err)
+                }`,
+              );
+            }
+          }
         } else {
           reply.code(503).send({ ok: false, error: "sync is not available" });
           return;

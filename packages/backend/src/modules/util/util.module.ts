@@ -2,8 +2,11 @@ import type { FastifyInstance } from "fastify";
 import type { DataSource } from "typeorm";
 import type { Container } from "@/core/di/container";
 import { DITokens } from "@/core/di/tokens";
+import { frontendRevalidateUrl, revalidateSecret } from "@/core/config";
+import type { DbConnection } from "@/core/db/db.types";
 import type { ApiServerSyncOptions } from "@/app/app.types";
 import { HealthService } from "./health.service";
+import { createRevalidateWebhook } from "./revalidateWebhook";
 import type { JournalRepository } from "./util.types";
 import { bindUtilRoutes } from "./util.routes";
 
@@ -25,5 +28,12 @@ export const registerUtilModule = async (
   );
   const health = await container.resolve<HealthService>(DITokens.HealthService);
   const journal = await container.resolve<JournalRepository>(DITokens.JournalRepo);
-  bindUtilRoutes(fastify, { ...sync, health, journal });
+  const db = await container.resolve<DbConnection>(DITokens.Db);
+  const notifyRevalidate = createRevalidateWebhook({
+    posts: db.posts,
+    boards: db.boards,
+    url: frontendRevalidateUrl,
+    secret: revalidateSecret,
+  });
+  bindUtilRoutes(fastify, { ...sync, health, journal, notifyRevalidate });
 };

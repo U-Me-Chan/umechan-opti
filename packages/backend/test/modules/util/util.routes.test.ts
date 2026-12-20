@@ -188,4 +188,98 @@ describe("util routes", () => {
       await fastify.close();
     });
   });
+
+  describe("force_sync revalidation webhook", () => {
+    const buildFastify = async (
+      notifyRevalidate?: (threadId: number) => Promise<void>,
+    ): Promise<FastifyInstance> => {
+      const fastify = createFastify();
+      bindUtilRoutes(
+        fastify,
+        stubDeps({
+          requestForceSync: async () => {},
+          ...(notifyRevalidate ? { notifyRevalidate } : {}),
+        }),
+      );
+      await fastify.ready();
+      return fastify;
+    };
+
+    it("notifies the webhook with the synced thread id", async () => {
+      const notified: number[] = [];
+      const fastify = await buildFastify(async (threadId) => {
+        notified.push(threadId);
+      });
+
+      const res = await fastify.inject({
+        method: "POST",
+        url: "/api/v2/util/force_sync",
+        payload: { thread_id: 5 },
+      });
+
+      assert.equal(res.statusCode, 200);
+      assert.deepEqual(notified, [5]);
+      await fastify.close();
+    });
+
+    it("still answers ok when the webhook throws", async () => {
+      const fastify = await buildFastify(async () => {
+        throw new Error("frontend unreachable");
+      });
+
+      const res = await fastify.inject({
+        method: "POST",
+        url: "/api/v2/util/force_sync",
+        payload: { thread_id: 5 },
+      });
+
+      assert.equal(res.statusCode, 200);
+      assert.equal((res.json() as { ok: boolean }).ok, true);
+      await fastify.close();
+    });
+
+    it("skips the webhook when the sync delegation fails", async () => {
+      const notified: number[] = [];
+      const fastify = createFastify();
+      bindUtilRoutes(
+        fastify,
+        stubDeps({
+          requestForceSync: async () => {
+            throw new ForceSyncBusyError();
+          },
+          notifyRevalidate: async (threadId) => {
+            notified.push(threadId);
+          },
+        }),
+      );
+      await fastify.ready();
+
+      const res = await fastify.inject({
+        method: "POST",
+        url: "/api/v2/util/force_sync",
+        payload: { thread_id: 5 },
+      });
+
+      assert.equal(res.statusCode, 503);
+      assert.deepEqual(notified, []);
+      await fastify.close();
+    });
+
+    it("skips the webhook for invalid thread ids", async () => {
+      const notified: number[] = [];
+      const fastify = await buildFastify(async (threadId) => {
+        notified.push(threadId);
+      });
+
+      const res = await fastify.inject({
+        method: "POST",
+        url: "/api/v2/util/force_sync",
+        payload: { thread_id: "abc" },
+      });
+
+      assert.equal(res.statusCode, 200);
+      assert.deepEqual(notified, []);
+      await fastify.close();
+    });
+  });
 });

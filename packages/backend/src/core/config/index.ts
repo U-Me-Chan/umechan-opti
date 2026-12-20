@@ -34,6 +34,15 @@ export const apiPublicBaseUrl = getApiPublicBaseUrl();
  */
 export const syncSocketPath = process.env.SYNC_IPC_SOCKET || "/tmp/epds-sync.sock";
 
+/**
+ * Frontend revalidation webhook target, e.g. http://frontend:3040/api/revalidate.
+ * Empty (the default) disables the force_sync → frontend cache-invalidation
+ * webhook; the frontend's ISR TTL then remains the only refresh path.
+ */
+export const frontendRevalidateUrl = process.env.FRONTEND_REVALIDATE_URL || "";
+/** Shared secret signed into the revalidation webhook (x-revalidate-secret header). */
+export const revalidateSecret = process.env.REVALIDATE_SECRET || "";
+
 /** Single source of truth for SKIP_MIGRATIONS (consumed by core/db/connection.ts). */
 export const skipMigrations = process.env.SKIP_MIGRATIONS === "1";
 
