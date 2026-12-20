@@ -59,16 +59,20 @@ const epdsRequest = async <T>(
     body?: unknown;
     /** ISR caching for server-side reads of sync-driven data; ignored in the browser. */
     revalidate?: boolean;
+    /** Cache tags for on-demand invalidation via /api/revalidate; ignored in the browser. */
+    tags?: string[];
   } = {},
 ): Promise<T> => {
-  const { method = "GET", params, body, revalidate = false } = options;
+  const { method = "GET", params, body, revalidate = false, tags } = options;
 
   const response = await fetch(buildUrl(path, params), {
     method,
     headers: body === undefined ? undefined : { "Content-Type": "application/json" },
     body: body === undefined ? undefined : JSON.stringify(body),
     credentials: IS_SERVER ? "omit" : "include",
-    ...(revalidate && IS_SERVER ? { next: { revalidate: DATA_REVALIDATE_SECONDS } } : {}),
+    ...(revalidate && IS_SERVER
+      ? { next: { revalidate: DATA_REVALIDATE_SECONDS, ...(tags?.length ? { tags } : {}) } }
+      : {}),
   });
 
   if (!response.ok) {
@@ -80,7 +84,11 @@ const epdsRequest = async <T>(
 
 export const epdsApi = {
   board: async (boardTag: string, unmod: UnmodFlag = "false") => {
-    return epdsRequest<EpdsResponseBoard>(`/v2/board/${boardTag}`, { params: { unmod }, revalidate: true });
+    return epdsRequest<EpdsResponseBoard>(`/v2/board/${boardTag}`, {
+      params: { unmod },
+      revalidate: true,
+      tags: [`board:${boardTag}`],
+    });
   },
   boardsList: async (unmod: UnmodFlag = "false") => {
     return epdsRequest<EpdsResponseBoards>("/v2/boards", { params: { unmod }, revalidate: true });
@@ -96,17 +104,26 @@ export const epdsApi = {
     return epdsRequest<EpdsResponseBoardThreads>(`/v2/board/${boardTag}/threads`, {
       params: { offset, limit, unmod },
       revalidate: true,
+      tags: [`board:${boardTag}`],
     });
   },
   threadWithReplies: async (threadId: number, unmod: UnmodFlag = "false") => {
-    return epdsRequest<EpdsResponseThread>(`/v2/thread/${threadId}`, { params: { unmod }, revalidate: true });
+    return epdsRequest<EpdsResponseThread>(`/v2/thread/${threadId}`, {
+      params: { unmod },
+      revalidate: true,
+      tags: [`thread:${threadId}`],
+    });
   },
   feed: async (
     offset = 0,
     limit = Number(process.env.NEXT_PUBLIC_DEFAULT_LIMIT) || 20, // NaN guard, see threadsList
     unmod: UnmodFlag = "false",
   ) => {
-    return epdsRequest<EpdsResponseFeed>("/v2/feed", { params: { offset, limit, unmod }, revalidate: true });
+    return epdsRequest<EpdsResponseFeed>("/v2/feed", {
+      params: { offset, limit, unmod },
+      revalidate: true,
+      tags: ["feed"],
+    });
   },
   getPost: async (postId: number, unmod: UnmodFlag = "false") => {
     return epdsRequest<EpdsResponsePostById>(`/v2/post/${postId}`, { params: { unmod } });
