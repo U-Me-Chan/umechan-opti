@@ -26,6 +26,12 @@ x-backend-common: &backend-common
     MEDIA_DATA_DIR: ./media-data
     SYNC_IPC_SOCKET: /app/packages/backend/ipc/sync.sock
     API_PUBLIC_BASE_URL: ${API_PUBLIC_BASE_URL:-http://localhost:3000/api}
+    # Deep resync cadence (seconds): a full board-index sweep without early-stop.
+    DEEP_SYNC_INTERVAL_SECONDS: ${DEEP_SYNC_INTERVAL_SECONDS:-3600}
+    # Frontend cache-invalidation webhook POSTed after each successful force_sync.
+    # An empty URL or secret disables it — the frontend ISR TTL stays the fallback.
+    FRONTEND_REVALIDATE_URL: ${FRONTEND_REVALIDATE_URL:-http://frontend:3040/api/revalidate}
+    REVALIDATE_SECRET: ${REVALIDATE_SECRET:-}
   volumes:
     - backend_data:/app/packages/backend/data
     - media_data:/app/packages/backend/media-data
@@ -74,6 +80,12 @@ services:
       # SSR fetches the backend over the compose network instead of the public URL.
       # Runtime server-side variable — NOT a build arg (never inlined into the browser bundle).
       EPDS_API_INTERNAL_URL: ${EPDS_API_INTERNAL_URL:-http://backend-api:3000/api}
+      # ISR TTL (seconds) for board/thread/feed SSR reads; keep <= the backend
+      # FULL_SYNC_INTERVAL_SECONDS so the cache is never staler than the database.
+      # Turbopack keeps process.env.* in server chunks — this is a runtime read.
+      FULL_SYNC_INTERVAL_SECONDS: ${FULL_SYNC_INTERVAL_SECONDS:-60}
+      # Shared secret validating the backend's /api/revalidate webhook calls.
+      REVALIDATE_SECRET: ${REVALIDATE_SECRET:-}
     ports:
       - "${FRONTEND_PORT:-3040}:3040"
     depends_on:
