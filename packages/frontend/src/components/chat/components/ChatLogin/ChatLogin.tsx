@@ -19,6 +19,8 @@ export const ChatLogin: FC = () => {
       <h3>Вход в чат</h3>
       <p>Введите кодовую фразу, чтобы сервер запомнил ваши чаты, непрочитанные и папки.</p>
       <input
+        type="password"
+        autoComplete="current-password"
         value={passphrase}
         onChange={(e) => setPassphrase(e.target.value)}
         placeholder="Кодовая фраза"

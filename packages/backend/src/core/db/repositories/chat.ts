@@ -5,18 +5,13 @@ import { ProfileThreadState } from "@/core/db/entities/ProfileThreadState";
 import { Post } from "@/core/db/entities/Post";
 import { Board } from "@/core/db/entities/Board";
 import { ChatFolder } from "@/core/db/entities/ChatFolder";
-import { defaultLimit } from "@/core/config";
+import { defaultLimit, getChatPassphraseSalt } from "@/core/config";
 import { ProfileOwnPost } from "@/core/db/entities/ProfileOwnPost";
 import { Media } from "@/core/db/entities/Media";
 import { newSyncId } from "@/core/utils/syncIds";
 
 const hashPassphrase = (passphrase: string) => {
-  const salt = process.env.CHAT_PASSPHRASE_SALT;
-  if (!salt && process.env.NODE_ENV === "production") {
-    // A shared default salt would make hashes identical across deployments.
-    throw new Error("CHAT_PASSPHRASE_SALT must be set when NODE_ENV=production");
-  }
-  return scryptSync(passphrase.trim(), salt ?? "umechan-chat", 64).toString("hex");
+  return scryptSync(passphrase.trim(), getChatPassphraseSalt(), 64).toString("hex");
 };
 
 const now = () => Date.now();
@@ -386,6 +381,9 @@ export const dbModelChat = (dataSource: DataSource) => ({
     state.updatedAt = ts;
     const saved = await repo.save(state);
     return saved;
+  },
+  findFolder: async (profileId: number, folderId: number) => {
+    return dataSource.getRepository(ChatFolder).findOne({ where: { id: folderId, profileId } });
   },
   listFolders: async (profileId: number, boardId: number) => {
     return dataSource.getRepository(ChatFolder).find({

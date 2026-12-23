@@ -34,7 +34,7 @@ export default async function BoardPage(props: BoardPageProps) {
     searchParams.limit !== undefined ? Number(searchParams.limit) : undefined,
     searchParams.unmod,
   );
-  const gallery = makeMediaMap(threads.items);
+  const gallery = makeMediaMap(threads.items, searchParams.unmod === "true");
 
   const paginator = (
     <Paginator

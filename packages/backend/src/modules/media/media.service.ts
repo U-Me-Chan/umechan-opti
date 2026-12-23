@@ -1,10 +1,12 @@
 import fs from "node:fs";
 import { isSafeFilename } from "@/core/media/paths";
 import { resolveAbsolutePathFromParts } from "@/core/media/storage";
-import type { MediaResolveResult } from "./media.types";
+import type { MediaResolveResult, ThreadAccessCheck } from "./media.types";
 
 /** Resolves a media file request to an on-disk path (or a typed failure). */
 export class MediaService {
+  constructor(private readonly canAccessThread?: ThreadAccessCheck) {}
+
   resolveFile(threadId: number, filename: string): MediaResolveResult {
     if (!Number.isFinite(threadId) || threadId <= 0) {
       return { ok: false, status: 400, error: "invalid thread id" };
@@ -20,5 +22,10 @@ export class MediaService {
       return { ok: false, status: 404, error: "not found" };
     }
     return { ok: true, absolutePath };
+  }
+
+  async isThreadVisible(threadId: number, unmod: boolean): Promise<boolean> {
+    if (!this.canAccessThread) return true;
+    return this.canAccessThread(threadId, unmod);
   }
 }

@@ -21,7 +21,7 @@ export default async function FeedPage(props: FeedPageProps) {
     searchParams.unmod,
   );
 
-  const gallery = makeMediaMap(threads.items);
+  const gallery = makeMediaMap(threads.items, searchParams.unmod === "true");
 
   const paginator = (
     <Paginator

@@ -1,3 +1,5 @@
+import { getChatPassphraseSalt } from "@/core/config";
+
 /**
  * Shared entrypoint helpers for the process entries (src/api.ts, src/sync.ts).
  *
@@ -9,6 +11,16 @@
 export function ensureDatabaseUrl(): void {
   if (!process.env.DATABASE_URL) {
     console.error("DATABASE_URL environment variable is required!");
+    process.exit(1);
+  }
+}
+
+/** Exit(1) when production is missing CHAT_PASSPHRASE_SALT. */
+export function ensureChatPassphraseSalt(): void {
+  try {
+    getChatPassphraseSalt();
+  } catch (err) {
+    console.error(err instanceof Error ? err.message : String(err));
     process.exit(1);
   }
 }

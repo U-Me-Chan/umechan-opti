@@ -15,7 +15,7 @@ import type {
 /** Thin HTTP layer: schema validation, request parsing, service calls. */
 export const bindBoardsRoutes = (fastify: FastifyInstance, boards: BoardsService) => {
   fastify.get('/api/v2/boards', async (request: ReqBoardsList, reply) => {
-    const profileToken = getProfileToken(request, request.query.profileToken);
+    const profileToken = getProfileToken(request);
     reply.send(
       await boards.listBoards({ unmod: request.query.unmod !== 'true', profileToken }),
     );

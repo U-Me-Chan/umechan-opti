@@ -27,6 +27,7 @@ export const bindMediaRoutes = (fastify: FastifyInstance, media: MediaService) =
   fastify.get("/api/v2/media/:threadId/:filename", async (request: ReqMedia, reply) => {
     const threadId = Number(request.params.threadId);
     const filename = request.params.filename;
+    const unmod = request.query?.unmod === "true";
 
     const resolved = media.resolveFile(threadId, filename);
     if (!resolved.ok) {
@@ -34,9 +35,14 @@ export const bindMediaRoutes = (fastify: FastifyInstance, media: MediaService) =
       return;
     }
 
+    if (!(await media.isThreadVisible(threadId, unmod))) {
+      reply.status(404).send({ error: "not found" });
+      return;
+    }
+
     reply
       .header("Content-Type", contentTypeForFilename(filename))
-      .header("Cache-Control", "public, max-age=31536000, immutable");
+      .header("Cache-Control", unmod ? "private, max-age=31536000, immutable" : "public, max-age=31536000, immutable");
 
     return reply.send(fs.createReadStream(resolved.absolutePath));
   });

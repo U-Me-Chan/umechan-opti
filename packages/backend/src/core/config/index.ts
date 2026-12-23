@@ -43,8 +43,56 @@ export const frontendRevalidateUrl = process.env.FRONTEND_REVALIDATE_URL || "";
 /** Shared secret signed into the revalidation webhook (x-revalidate-secret header). */
 export const revalidateSecret = process.env.REVALIDATE_SECRET || "";
 
+/**
+ * Shared secret for GET /api/v2/util/journal (x-journal-secret header).
+ * Empty means every journal read is rejected with 401.
+ * Read at call time so tests can mutate process.env.
+ */
+export const getJournalSecret = (): string => process.env.JOURNAL_SECRET || "";
+
+const DEFAULT_CORS_ORIGINS = [
+  "http://localhost:3040",
+  "http://127.0.0.1:3040",
+  "http://localhost:3000",
+  "http://127.0.0.1:3000",
+];
+
+/** Browser origins allowed to call the API with credentials. */
+export const getCorsOrigins = (): string[] => {
+  const raw = process.env.CORS_ORIGINS?.trim();
+  if (!raw) return DEFAULT_CORS_ORIGINS;
+  return raw.split(",").map((item) => item.trim()).filter(Boolean);
+};
+
+/** Chat cookie gets the Secure flag on HTTPS deployments. */
+export const isChatCookieSecure = (): boolean =>
+  process.env.COOKIE_SECURE === "1" || process.env.NODE_ENV === "production";
+
 /** Single source of truth for SKIP_MIGRATIONS (consumed by core/db/connection.ts). */
 export const skipMigrations = process.env.SKIP_MIGRATIONS === "1";
+
+/**
+ * Historical default used before CHAT_PASSPHRASE_SALT became mandatory in
+ * production. Existing chat profiles were hashed with this value, so a live
+ * deployment that never set the env var must keep using it.
+ */
+export const DEFAULT_CHAT_PASSPHRASE_SALT = "umechan-chat";
+
+/**
+ * Salt for chat passphrase hashing. Read at call time so tests can mutate
+ * process.env. Production refuses an empty value: a missing salt used to
+ * surface as a 500 on the first identify instead of a failed process start.
+ */
+export const getChatPassphraseSalt = (): string => {
+  const salt = process.env.CHAT_PASSPHRASE_SALT?.trim() ?? "";
+  if (salt) {
+    return salt;
+  }
+  if (process.env.NODE_ENV === "production") {
+    throw new Error("CHAT_PASSPHRASE_SALT must be set when NODE_ENV=production");
+  }
+  return DEFAULT_CHAT_PASSPHRASE_SALT;
+};
 
 export const getMediaDownloadTimeoutMs = (): number =>
   Number(process.env.MEDIA_DOWNLOAD_TIMEOUT_MS) || 30_000;

@@ -3,6 +3,7 @@
 import { ImagesMapItem } from "@/utils/contexts/imagesOnPage";
 import { useEffect, useRef, useState } from "react";
 import { EpdsPostMediaType } from "@umechan/shared";
+import { safeMediaUrl } from "@/utils/safeMediaUrl";
 import styles from './styles.module.css'
 
 type Props = {
@@ -16,7 +17,9 @@ type Props = {
 };
 
 const makeYouTubeEmbedLink = (link: string) => {
-  const url = new URL(link);
+  const safe = safeMediaUrl(link);
+  if (!safe) return "about:blank";
+  const url = new URL(safe);
   const path = url.pathname;
   return `https://www.youtube.com/embed${path}`;
 };
@@ -49,6 +52,8 @@ export const MediaModal = (props: Props) => {
     return null;
   }
 
+  const mediaSrc = safeMediaUrl(props.item[0]);
+
   return (
     <div ref={ref}>
       <div
@@ -78,11 +83,11 @@ export const MediaModal = (props: Props) => {
             <button type="button" onClick={props.onBack} style={{ padding: '4px' }}>{"<"}</button>
           ) : null}
 
-          {props.item[2] === EpdsPostMediaType.PISSYKAKA_IMAGE && (
+          {props.item[2] === EpdsPostMediaType.PISSYKAKA_IMAGE && mediaSrc && (
             <img
               onClick={(ev) => ev.stopPropagation()}
               key={props.item[0]}
-              src={props.item[0]}
+              src={mediaSrc}
               decoding="async"
               className={styles.media}
               style={{
@@ -91,11 +96,11 @@ export const MediaModal = (props: Props) => {
             />
           )}
 
-          {props.item[2] === EpdsPostMediaType.VIDEO && (
+          {props.item[2] === EpdsPostMediaType.VIDEO && mediaSrc && (
             <video
               onClick={(ev) => ev.stopPropagation()}
               key={props.item[0]}
-              src={props.item[0]}
+              src={mediaSrc}
               controls
               autoPlay
               loop

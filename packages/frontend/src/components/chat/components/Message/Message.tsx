@@ -3,6 +3,7 @@ import { Box } from "@/components/layout/Box/Box";
 import { formatDateTime } from "@/types/formatDateTime";
 import { ChatMessage } from "@/utils/chatViewModel";
 import { FC, memo, lazy, Suspense } from "react";
+import { useChatApp } from "../../context/useChatApp";
 
 // The textlint markdown parser (~27 KB gzip) is fetched on demand — the
 // first rendered message triggers the load. Until the chunk arrives the raw
@@ -21,12 +22,13 @@ type Props = {
 // onQuoteClick is a stable callback, so a message subtree only re-renders
 // when its own data changes.
 export const Message: FC<Props> = memo(function Message({ message, onQuoteClick }: Props) {
+  const { unmod } = useChatApp();
   return (
     <Box flexDirection="column" gap="6px" style={{ width: 'fit-content', maxWidth: 'calc(100vw - 364px)' }}>
       <Box flexDirection="column" gap="6px" style={{ width: 'fit-content' }}>
         {message.media?.map((item) => (
           <Box key={item.id} style={{ backgroundColor: "var(--chat-message-bg)", borderRadius: '4px', padding: "6px", width: 'fit-content' }}>
-            <PostMedia mediaItem={item} disableGlobalModal={true} />
+            <PostMedia mediaItem={item} disableGlobalModal={true} unmod={unmod === "true"} />
           </Box>
         ))}
       </Box>

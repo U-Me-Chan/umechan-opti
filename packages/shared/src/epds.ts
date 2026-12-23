@@ -10,7 +10,7 @@ export type EpdsResponseFeed = { items: EpdsPost[]; count: number };
 export type EpdsResponsePostById = { item: EpdsPost | null };
 // /v2/util/force_sync answers { ok: true } or { ok: false, error } (503/500).
 export type EpdsResponseForceSync = { ok: boolean; error?: string };
-export type EpdsResponseChatIdentify = { profileToken: string; ok: boolean };
+export type EpdsResponseChatIdentify = { ok: boolean };
 export type EpdsResponseChatThreads = { items: EpdsChatThread[]; hiddenItems: EpdsChatThread[]; count: number; folders: EpdsChatFolder[] };
 export type EpdsResponseChatThread = { item: EpdsPost };
 export type EpdsResponseChatFolders = { items: EpdsChatFolder[] };
@@ -20,7 +20,7 @@ export type EpdsBoard = {
   tag: string;
   name: string;
   isPublic?: boolean;
-  /** Сколько тредов доски содержат непрочитанные ответы (сессия чата через cookie/query). */
+  /** Сколько тредов доски содержат непрочитанные ответы (сессия чата через cookie). */
   chatUnreadThreadsCount?: number;
 };
 

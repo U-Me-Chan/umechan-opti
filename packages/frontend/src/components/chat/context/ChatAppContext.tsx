@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext } from "react";
-import type { EpdsBoard } from "@umechan/shared";
+import type { EpdsBoard, UnmodFlag } from "@umechan/shared";
 import type { ChatMessage, ChatThreadGroup } from "@/utils/chatViewModel";
 
 /**
@@ -18,6 +18,7 @@ import type { ChatMessage, ChatThreadGroup } from "@/utils/chatViewModel";
  */
 export type ChatAppContextValue = {
   profileToken: string | null;
+  unmod: UnmodFlag;
   passphrase: string;
   setPassphrase: (value: string) => void;
   identify: () => Promise<void>;

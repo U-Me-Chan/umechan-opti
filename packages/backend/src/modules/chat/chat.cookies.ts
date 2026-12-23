@@ -20,9 +20,7 @@ export const readCookie = (cookieHeader: string | undefined, cookieName: string)
   return null;
 };
 
-/** Profile token from the chat cookie, falling back to an explicit query/body token. */
-export const getProfileToken = (request: FastifyRequest, fallbackToken?: string): string => {
-  const fromCookie = readCookie(request.headers.cookie, CHAT_COOKIE_NAME);
-  if (fromCookie) return fromCookie;
-  return String(fallbackToken ?? "");
+/** Profile token from the HttpOnly chat cookie. Query/body tokens are ignored. */
+export const getProfileToken = (request: FastifyRequest): string => {
+  return readCookie(request.headers.cookie, CHAT_COOKIE_NAME) ?? "";
 };

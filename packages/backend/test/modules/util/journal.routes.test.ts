@@ -19,6 +19,8 @@ type JournalBody = {
   count: number;
 };
 
+const journalHeaders = { "x-journal-secret": "test-journal-secret" };
+
 describe("journal route", () => {
   let fastify: FastifyInstance;
   let app: ApiAppModule;
@@ -46,8 +48,13 @@ describe("journal route", () => {
     await db.dataSource.getRepository(SyncChangeJournal).insert(rows);
   };
 
-  it("GET /api/v2/util/journal returns an empty journal by default", async () => {
+  it("GET /api/v2/util/journal rejects requests without the shared secret", async () => {
     const res = await fastify.inject({ method: "GET", url: "/api/v2/util/journal" });
+    assert.equal(res.statusCode, 401);
+  });
+
+  it("GET /api/v2/util/journal returns an empty journal by default", async () => {
+    const res = await fastify.inject({ method: "GET", url: "/api/v2/util/journal", headers: journalHeaders });
     assert.equal(res.statusCode, 200);
     const body = res.json<JournalBody>();
     assert.deepEqual(body.items, []);
@@ -74,7 +81,7 @@ describe("journal route", () => {
       },
     ]);
 
-    const res = await fastify.inject({ method: "GET", url: "/api/v2/util/journal" });
+    const res = await fastify.inject({ method: "GET", url: "/api/v2/util/journal", headers: journalHeaders });
     assert.equal(res.statusCode, 200);
     const body = res.json<JournalBody>();
     assert.equal(body.count, 2);
@@ -91,6 +98,7 @@ describe("journal route", () => {
     const res = await fastify.inject({
       method: "GET",
       url: "/api/v2/util/journal?table_name=Board&op=DELETE",
+      headers: journalHeaders,
     });
     assert.equal(res.statusCode, 200);
     const body = res.json<JournalBody>();
@@ -100,7 +108,7 @@ describe("journal route", () => {
   });
 
   it("rejects an op outside UPDATE/DELETE with 400", async () => {
-    const res = await fastify.inject({ method: "GET", url: "/api/v2/util/journal?op=INSERT" });
+    const res = await fastify.inject({ method: "GET", url: "/api/v2/util/journal?op=INSERT", headers: journalHeaders });
     assert.equal(res.statusCode, 400);
   });
 
@@ -116,7 +124,7 @@ describe("journal route", () => {
       })),
     );
 
-    const res = await fastify.inject({ method: "GET", url: "/api/v2/util/journal" });
+    const res = await fastify.inject({ method: "GET", url: "/api/v2/util/journal", headers: journalHeaders });
     assert.equal(res.statusCode, 200);
     const body = res.json<JournalBody>();
     assert.equal(body.count, 120);

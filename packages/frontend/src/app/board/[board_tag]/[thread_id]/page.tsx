@@ -24,7 +24,7 @@ export default async function ThreadPage(props: ThreadPageProps) {
   if (thread.item === null) {
     notFound();
   }
-  const gallery = makeMediaMap([thread.item]);
+  const gallery = makeMediaMap([thread.item], searchParams.unmod === "true");
 
   return (
     <Layout unmod={searchParams.unmod}>

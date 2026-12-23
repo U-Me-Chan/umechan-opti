@@ -19,6 +19,8 @@ process.env.API_PUBLIC_BASE_URL = "http://localhost:3000/api";
 process.env.IGNORED_BOARD_TAGS = "ignored";
 process.env.BANNED_BOARD_TAGS = "banned";
 process.env.FETCH_ENTITIES_FROM_API_BASE_LIMIT = "10";
+process.env.JOURNAL_SECRET = "test-journal-secret";
+process.env.CORS_ORIGINS = "http://localhost:3040,http://127.0.0.1:3040";
 
 process.once("exit", () => {
   try {

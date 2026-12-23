@@ -121,6 +121,9 @@ export const dbModelPosts = (dataSource: DataSource) => ({
     }
     return result;
   },
+  getById: async (id: number) => {
+    return dataSource.getRepository(Post).findOne({ where: { id } });
+  },
   /** Board id a post belongs to, or null when the post is absent. */
   getBoardIdById: async (id: number): Promise<number | null> => {
     const row = await dataSource

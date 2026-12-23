@@ -132,6 +132,8 @@ export const startForceSyncServer = async (opts: {
   await new Promise<void>((resolve, reject) => {
     server.once("error", reject);
     server.listen(socketPath, () => {
+      // Owner-only: other local users must not enqueue force_sync over the UDS.
+      fs.chmodSync(socketPath, 0o600);
       server.off("error", reject);
       resolve();
     });

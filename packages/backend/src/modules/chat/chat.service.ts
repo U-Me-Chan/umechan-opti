@@ -5,7 +5,14 @@ import type {
   ChatBoardThreadsPayload,
   ChatRepository,
   ChatResult,
+  PostsRepository,
 } from "./chat.types";
+
+const FOLDER_NAME_MAX = 64;
+const ALIAS_MAX = 128;
+
+const boardVisible = (board: { isPublic: boolean } | null | undefined, unmod: boolean): boolean =>
+  Boolean(board) && (unmod || Boolean(board?.isPublic));
 
 /**
  * Chat domain: profile identification (rate-limited), session check,
@@ -18,6 +25,7 @@ export class ChatService {
   constructor(
     private readonly chat: ChatRepository,
     private readonly boards: BoardsRepository,
+    private readonly posts: PostsRepository,
   ) {}
 
   async identify(passphrase: string, identity: string): Promise<ChatResult<{ profileToken: string }>> {
@@ -39,21 +47,48 @@ export class ChatService {
     return Boolean(profile);
   }
 
+  private async requireProfile(profileToken: string) {
+    const profile = await this.chat.profileByToken(profileToken);
+    if (!profile) {
+      return { ok: false as const, status: 401 as const, error: "invalid profile token" };
+    }
+    return { ok: true as const, profile };
+  }
+
+  private async requireBoard(boardTag: string, unmod: boolean) {
+    const board = await this.boards.findByTag(boardTag);
+    if (!boardVisible(board, unmod)) {
+      return { ok: false as const, status: 404 as const, error: "board not found" };
+    }
+    return { ok: true as const, board: board! };
+  }
+
+  private async requireVisibleThread(postId: number, unmod: boolean) {
+    const thread = await this.chat.threadWithReplies(postId);
+    if (!thread) {
+      return { ok: false as const, status: 404 as const, error: "thread not found" };
+    }
+    const board = thread.board
+      ?? (thread.boardId != null ? await this.boards.findById(Number(thread.boardId)) : null);
+    if (!boardVisible(board, unmod)) {
+      return { ok: false as const, status: 404 as const, error: "thread not found" };
+    }
+    return { ok: true as const, thread, board: board! };
+  }
+
   async listBoardThreads(
     profileToken: string,
     boardTag: string,
     offset: number,
     limit: number | undefined,
+    unmod: boolean,
   ): Promise<ChatResult<ChatBoardThreadsPayload>> {
-    const profile = await this.chat.profileByToken(profileToken);
-    if (!profile) {
-      return { ok: false, status: 401, error: "invalid profile token" };
-    }
-
-    const board = await this.boards.findByTag(boardTag);
-    if (!board) {
-      return { ok: false, status: 404, error: "board not found" };
-    }
+    const auth = await this.requireProfile(profileToken);
+    if (!auth.ok) return auth;
+    const boardResult = await this.requireBoard(boardTag, unmod);
+    if (!boardResult.ok) return boardResult;
+    const { profile } = auth;
+    const { board } = boardResult;
 
     const threads = await this.chat.listThreadsByBoard(boardTag, offset, limit);
     const count = await this.chat.countThreadsByBoard(boardTag);
@@ -103,74 +138,78 @@ export class ChatService {
   async getThread(
     profileToken: string,
     postId: number,
+    unmod: boolean,
   ): Promise<ChatResult<ReturnType<typeof serializePost>>> {
-    const profile = await this.chat.profileByToken(profileToken);
-    if (!profile) {
-      return { ok: false, status: 401, error: "invalid profile token" };
-    }
-    const thread = await this.chat.threadWithReplies(postId);
-    if (!thread) {
-      return { ok: false, status: 404, error: "thread not found" };
-    }
+    const auth = await this.requireProfile(profileToken);
+    if (!auth.ok) return auth;
+    const visible = await this.requireVisibleThread(postId, unmod);
+    if (!visible.ok) return visible;
+    const { profile } = auth;
+    const { thread } = visible;
     const lastPostId = Number(thread.replies?.length ? thread.replies[thread.replies.length - 1].id : thread.id);
     await this.chat.markThreadRead(profile.id, thread.id, lastPostId);
     return { ok: true, data: serializePost(thread) };
   }
 
-  async markThreadRead(profileToken: string, postId: number): Promise<ChatResult<null>> {
-    const profile = await this.chat.profileByToken(profileToken);
-    if (!profile) {
-      return { ok: false, status: 401, error: "invalid profile token" };
-    }
-    const thread = await this.chat.threadWithReplies(postId);
-    if (!thread) {
-      return { ok: false, status: 404, error: "thread not found" };
-    }
-    const lastPostId = Number(thread.replies?.length ? thread.replies[thread.replies.length - 1].id : thread.id);
-    await this.chat.markThreadRead(profile.id, thread.id, lastPostId);
+  async markThreadRead(profileToken: string, postId: number, unmod: boolean): Promise<ChatResult<null>> {
+    const auth = await this.requireProfile(profileToken);
+    if (!auth.ok) return auth;
+    const visible = await this.requireVisibleThread(postId, unmod);
+    if (!visible.ok) return visible;
+    const lastPostId = Number(
+      visible.thread.replies?.length
+        ? visible.thread.replies[visible.thread.replies.length - 1].id
+        : visible.thread.id,
+    );
+    await this.chat.markThreadRead(auth.profile.id, visible.thread.id, lastPostId);
     return { ok: true, data: null };
   }
 
-  async markAllRead(profileToken: string, boardTag: string): Promise<ChatResult<null>> {
-    const profile = await this.chat.profileByToken(profileToken);
-    if (!profile) {
-      return { ok: false, status: 401, error: "invalid profile token" };
-    }
-    await this.chat.markAllReadByBoard(profile.id, boardTag);
+  async markAllRead(profileToken: string, boardTag: string, unmod: boolean): Promise<ChatResult<null>> {
+    const auth = await this.requireProfile(profileToken);
+    if (!auth.ok) return auth;
+    const boardResult = await this.requireBoard(boardTag, unmod);
+    if (!boardResult.ok) return boardResult;
+    await this.chat.markAllReadByBoard(auth.profile.id, boardTag);
     return { ok: true, data: null };
   }
 
-  async setHidden(profileToken: string, postId: number, hidden: boolean): Promise<ChatResult<null>> {
-    const profile = await this.chat.profileByToken(profileToken);
-    if (!profile) {
-      return { ok: false, status: 401, error: "invalid profile token" };
-    }
-    await this.chat.setHidden(profile.id, postId, hidden);
+  async setHidden(profileToken: string, postId: number, hidden: boolean, unmod: boolean): Promise<ChatResult<null>> {
+    const auth = await this.requireProfile(profileToken);
+    if (!auth.ok) return auth;
+    const visible = await this.requireVisibleThread(postId, unmod);
+    if (!visible.ok) return visible;
+    await this.chat.setHidden(auth.profile.id, postId, hidden);
     return { ok: true, data: null };
   }
 
-  async setAlias(profileToken: string, postId: number, alias: string | null): Promise<ChatResult<null>> {
-    const profile = await this.chat.profileByToken(profileToken);
-    if (!profile) {
-      return { ok: false, status: 401, error: "invalid profile token" };
+  async setAlias(
+    profileToken: string,
+    postId: number,
+    alias: string | null,
+    unmod: boolean,
+  ): Promise<ChatResult<null>> {
+    const auth = await this.requireProfile(profileToken);
+    if (!auth.ok) return auth;
+    if (alias != null && alias.length > ALIAS_MAX) {
+      return { ok: false, status: 400, error: "alias is too long" };
     }
-    await this.chat.setAlias(profile.id, postId, alias);
+    const visible = await this.requireVisibleThread(postId, unmod);
+    if (!visible.ok) return visible;
+    await this.chat.setAlias(auth.profile.id, postId, alias);
     return { ok: true, data: null };
   }
 
   async listFolders(
     profileToken: string,
     boardTag: string,
+    unmod: boolean,
   ): Promise<ChatResult<Awaited<ReturnType<ChatRepository["listFolders"]>>>> {
-    const profile = await this.chat.profileByToken(profileToken);
-    if (!profile) {
-      return { ok: false, status: 401, error: "invalid profile token" };
-    }
-    const board = await this.boards.findByTag(boardTag);
-    if (!board) {
-      return { ok: false, status: 404, error: "board not found" };
-    }
-    const items = await this.chat.listFolders(profile.id, board.id);
+    const auth = await this.requireProfile(profileToken);
+    if (!auth.ok) return auth;
+    const boardResult = await this.requireBoard(boardTag, unmod);
+    if (!boardResult.ok) return boardResult;
+    const items = await this.chat.listFolders(auth.profile.id, boardResult.board.id);
     return { ok: true, data: items };
   }
 
@@ -178,20 +217,20 @@ export class ChatService {
     profileToken: string,
     boardTag: string,
     name: string,
+    unmod: boolean,
   ): Promise<ChatResult<Awaited<ReturnType<ChatRepository["createFolder"]>>>> {
-    const profile = await this.chat.profileByToken(profileToken);
-    if (!profile) {
-      return { ok: false, status: 401, error: "invalid profile token" };
-    }
-    const board = await this.boards.findByTag(boardTag);
-    if (!board) {
-      return { ok: false, status: 404, error: "board not found" };
-    }
+    const auth = await this.requireProfile(profileToken);
+    if (!auth.ok) return auth;
+    const boardResult = await this.requireBoard(boardTag, unmod);
+    if (!boardResult.ok) return boardResult;
     const trimmed = name.trim();
     if (!trimmed) {
       return { ok: false, status: 400, error: "folder name is required" };
     }
-    const item = await this.chat.createFolder(profile.id, board.id, trimmed);
+    if (trimmed.length > FOLDER_NAME_MAX) {
+      return { ok: false, status: 400, error: "folder name is too long" };
+    }
+    const item = await this.chat.createFolder(auth.profile.id, boardResult.board.id, trimmed);
     return { ok: true, data: item };
   }
 
@@ -200,15 +239,16 @@ export class ChatService {
     folderId: number,
     name: string,
   ): Promise<ChatResult<Awaited<ReturnType<ChatRepository["renameFolder"]>>>> {
-    const profile = await this.chat.profileByToken(profileToken);
-    if (!profile) {
-      return { ok: false, status: 401, error: "invalid profile token" };
-    }
+    const auth = await this.requireProfile(profileToken);
+    if (!auth.ok) return auth;
     const trimmed = name.trim();
     if (!trimmed) {
       return { ok: false, status: 400, error: "folder name is required" };
     }
-    const folder = await this.chat.renameFolder(profile.id, folderId, trimmed);
+    if (trimmed.length > FOLDER_NAME_MAX) {
+      return { ok: false, status: 400, error: "folder name is too long" };
+    }
+    const folder = await this.chat.renameFolder(auth.profile.id, folderId, trimmed);
     if (!folder) {
       return { ok: false, status: 404, error: "folder not found" };
     }
@@ -216,11 +256,9 @@ export class ChatService {
   }
 
   async deleteFolder(profileToken: string, folderId: number): Promise<ChatResult<null>> {
-    const profile = await this.chat.profileByToken(profileToken);
-    if (!profile) {
-      return { ok: false, status: 401, error: "invalid profile token" };
-    }
-    const ok = await this.chat.deleteFolder(profile.id, folderId);
+    const auth = await this.requireProfile(profileToken);
+    if (!auth.ok) return auth;
+    const ok = await this.chat.deleteFolder(auth.profile.id, folderId);
     if (!ok) {
       return { ok: false, status: 404, error: "folder not found" };
     }
@@ -231,24 +269,58 @@ export class ChatService {
     profileToken: string,
     postId: number,
     folderId: number | null,
+    unmod: boolean,
   ): Promise<ChatResult<null>> {
-    const profile = await this.chat.profileByToken(profileToken);
-    if (!profile) {
-      return { ok: false, status: 401, error: "invalid profile token" };
+    const auth = await this.requireProfile(profileToken);
+    if (!auth.ok) return auth;
+    const visible = await this.requireVisibleThread(postId, unmod);
+    if (!visible.ok) return visible;
+    if (folderId != null) {
+      if (!Number.isInteger(folderId) || folderId <= 0) {
+        return { ok: false, status: 400, error: "invalid folder id" };
+      }
+      const folder = await this.chat.findFolder(auth.profile.id, folderId);
+      if (!folder || Number(folder.boardId) !== Number(visible.board.id)) {
+        return { ok: false, status: 404, error: "folder not found" };
+      }
     }
-    await this.chat.assignThreadFolder(profile.id, postId, folderId);
+    await this.chat.assignThreadFolder(auth.profile.id, postId, folderId);
     return { ok: true, data: null };
   }
 
-  async addOwnPost(profileToken: string, threadId: number, postId: number): Promise<ChatResult<null>> {
-    const profile = await this.chat.profileByToken(profileToken);
-    if (!profile) {
-      return { ok: false, status: 401, error: "invalid profile token" };
-    }
-    if (!Number.isFinite(threadId) || threadId <= 0 || !Number.isFinite(postId) || postId <= 0) {
+  async addOwnPost(
+    profileToken: string,
+    threadId: number,
+    postId: number,
+    unmod: boolean,
+  ): Promise<ChatResult<null>> {
+    const auth = await this.requireProfile(profileToken);
+    if (!auth.ok) return auth;
+    if (!Number.isInteger(threadId) || threadId <= 0 || !Number.isInteger(postId) || postId <= 0) {
       return { ok: false, status: 400, error: "threadId and postId are required" };
     }
-    await this.chat.addOwnPost(profile.id, threadId, postId);
+
+    const thread = await this.posts.getById(threadId);
+    if (thread) {
+      const board = thread.boardId != null ? await this.boards.findById(Number(thread.boardId)) : null;
+      if (!boardVisible(board, unmod)) {
+        return { ok: false, status: 404, error: "thread not found" };
+      }
+    }
+
+    const post = await this.posts.getById(postId);
+    if (post) {
+      const belongs = Number(post.id) === threadId || Number(post.parentId) === threadId;
+      if (!belongs) {
+        return { ok: false, status: 400, error: "post does not belong to thread" };
+      }
+      const board = post.boardId != null ? await this.boards.findById(Number(post.boardId)) : null;
+      if (!boardVisible(board, unmod)) {
+        return { ok: false, status: 404, error: "thread not found" };
+      }
+    }
+
+    await this.chat.addOwnPost(auth.profile.id, threadId, postId);
     return { ok: true, data: null };
   }
 }

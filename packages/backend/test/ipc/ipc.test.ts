@@ -11,6 +11,7 @@ import {
 } from "@/ipc/client";
 import { createSyncLock } from "@/core/utils/syncLock";
 import type { CreateSyncServiceReturn } from "@/modules/sync";
+import fs from "node:fs";
 import { after, describe, it, mock } from "node:test";
 import assert from "node:assert/strict";
 
@@ -63,6 +64,7 @@ describe("force_sync IPC over UDS", () => {
     await requestForceSync(100, socketPath);
 
     assert.deepEqual(partialCalls, [100]);
+    assert.equal(fs.statSync(socketPath).mode & 0o777, 0o600);
   });
 
   it("answers busy when the lock stays held past the grace period", async () => {

@@ -81,8 +81,10 @@ cp .env.example .env
 - **DEFAULT_LIMIT**, **DEFAULT_THREAD_SIZE** — дефолтные параметры выборок.
 - **API_DEFAULT_LISTEN_PORT**, **API_DEFAULT_LISTEN_HOST** — порт/хост HTTP API.
 - **MODERATION_SECRET_PASS** — секрет для модераторского функционала.
-- **CHAT_PASSPHRASE_SALT** — соль для хеширования чат-паролей; обязательна при `NODE_ENV=production` (иначе identify не запустится).
-- **COOKIE_SECURE** — `1` для добавления флага `Secure` к чат-куке (при HTTPS за прокси).
+- **CHAT_PASSPHRASE_SALT** — соль для хеширования чат-паролей; обязательна при `NODE_ENV=production` (иначе API-процесс не стартует). Для уже существующих чат-профилей оставляйте то значение, которым они были захешированы; исторический дефолт — `umechan-chat`.
+- **COOKIE_SECURE** — `1` для добавления флага `Secure` к чат-куке (при HTTPS за прокси). При `NODE_ENV=production` флаг ставится и без этой переменной.
+- **CORS_ORIGINS** — список origin через запятую, которым разрешены credentialed-запросы. Пустое значение = localhost:3000/3040.
+- **JOURNAL_SECRET** — секрет заголовка `x-journal-secret` для `GET /api/v2/util/journal`. Пустое значение закрывает журнал (401).
 - **LOG_DEBUG** — `1` для отладочных логов.
 - **SYNC_IPC_SOCKET** — путь Unix-сокета для IPC API ↔ sync
   (по умолчанию `/tmp/epds-sync.sock`; в Docker — внутри shared volume).

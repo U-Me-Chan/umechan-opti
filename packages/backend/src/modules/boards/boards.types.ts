@@ -25,7 +25,7 @@ export type FeedQuery = {
  * HTTP request shapes for the boards routes. Routes import these; they
  * never declare request types inline (enforced by check-boundaries).
  */
-export type ReqBoardsList = FastifyRequest<{ Querystring: { unmod?: string; profileToken?: string } }>;
+export type ReqBoardsList = FastifyRequest<{ Querystring: { unmod?: string } }>;
 export type ReqBoard = FastifyRequest<{ Querystring: { unmod?: string }, Params: { boardTag: string } }>;
 export type ReqBoardThreads = FastifyRequest<{ Querystring: { unmod?: string, offset?: string, limit?: string, thread_size?: string }, Params: { boardTag: string } }>;
 export type ReqThread = FastifyRequest<{ Querystring: { unmod?: string }, Params: { postId: string } }>;

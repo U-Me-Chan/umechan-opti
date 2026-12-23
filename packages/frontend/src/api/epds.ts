@@ -59,17 +59,21 @@ const epdsRequest = async <T>(
     method?: "GET" | "POST" | "PUT" | "DELETE";
     params?: Record<string, EpdsQueryValue>;
     body?: unknown;
+    headers?: Record<string, string>;
     /** ISR caching for server-side reads of sync-driven data; ignored in the browser. */
     revalidate?: boolean;
     /** Cache tags for on-demand invalidation via /api/revalidate; ignored in the browser. */
     tags?: string[];
   } = {},
 ): Promise<T> => {
-  const { method = "GET", params, body, revalidate = false, tags } = options;
+  const { method = "GET", params, body, revalidate = false, tags, headers } = options;
 
   const response = await fetch(buildUrl(path, params), {
     method,
-    headers: body === undefined ? undefined : { "Content-Type": "application/json" },
+    headers: {
+      ...(body === undefined ? {} : { "Content-Type": "application/json" }),
+      ...headers,
+    },
     body: body === undefined ? undefined : JSON.stringify(body),
     credentials: IS_SERVER ? "omit" : "include",
     ...(revalidate && IS_SERVER
@@ -140,6 +144,7 @@ export const epdsApi = {
    * treats the read as dynamic).
    */
   journal: async (query: EpdsJournalQuery = {}) => {
+    const secret = IS_SERVER ? process.env.JOURNAL_SECRET : undefined;
     return epdsRequest<EpdsResponseJournal>("/v2/util/journal", {
       params: {
         table_name: query.tableName,
@@ -151,6 +156,7 @@ export const epdsApi = {
         offset: query.offset,
         limit: query.limit,
       },
+      headers: secret ? { "x-journal-secret": secret } : undefined,
     });
   },
   chatIdentify: async (passphrase: string) => {
@@ -159,18 +165,20 @@ export const epdsApi = {
   chatSession: async () => {
     return epdsRequest<{ ok: boolean }>("/v2/chat/session");
   },
-  chatThreads: async (boardTag: string, offset = 0, limit = 1000) => {
+  chatThreads: async (boardTag: string, offset = 0, limit = 1000, unmod: UnmodFlag = "false") => {
     return epdsRequest<EpdsResponseChatThreads>(`/v2/chat/board/${boardTag}/threads`, {
-      params: { offset, limit },
+      params: { offset, limit, unmod },
     });
   },
-  chatThread: async (threadId: number) => {
-    return epdsRequest<EpdsResponseChatThread>(`/v2/chat/thread/${threadId}`);
+  chatThread: async (threadId: number, unmod: UnmodFlag = "false") => {
+    return epdsRequest<EpdsResponseChatThread>(`/v2/chat/thread/${threadId}`, {
+      params: { unmod },
+    });
   },
-  chatMarkAllRead: async (boardTag: string, profileToken?: string) => {
-    return epdsRequest(`/v2/chat/board/${boardTag}/read_all`, { method: "POST", body: { profileToken } });
+  chatMarkAllRead: async (boardTag: string, unmod: UnmodFlag = "false") => {
+    return epdsRequest(`/v2/chat/board/${boardTag}/read_all`, { method: "POST", params: { unmod }, body: {} });
   },
-  chatOwnPost: async (threadId: number, postId: number, profileToken?: string) => {
-    return epdsRequest("/v2/chat/own_post", { method: "POST", body: { profileToken, threadId, postId } });
+  chatOwnPost: async (threadId: number, postId: number, unmod: UnmodFlag = "false") => {
+    return epdsRequest("/v2/chat/own_post", { method: "POST", params: { unmod }, body: { threadId, postId } });
   },
 };

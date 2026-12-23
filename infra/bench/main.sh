@@ -145,10 +145,11 @@ printf '\n'
 title "Setup"
 kv "Passphrase" "$PASSPHRASE"
 printf '%b\n' "${DIM}Requesting chat profile token...${RESET}"
-TOKEN="$(curl -sf -X POST "${BASE}/api/v2/chat/identify" \
+TOKEN="$(curl -sf -D - -o /dev/null -X POST "${BASE}/api/v2/chat/identify" \
   -H 'Content-Type: application/json' \
   -d "$(jq -nc --arg passphrase "$PASSPHRASE" '{passphrase: $passphrase}')" \
-  | jq -er '.profileToken')"
+  | tr -d '\r' \
+  | sed -n 's/^[Ss]et-[Cc]ookie: umechan_chat_profile=\([^;]*\).*/\1/p')"
 
 if [[ -z "$TOKEN" || "$TOKEN" == "null" ]]; then
   printf '%b\n' "${RED}Failed to obtain profileToken. Is the backend running?${RESET}" >&2

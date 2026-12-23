@@ -106,13 +106,13 @@ export const ChatAppProvider: FC<Props> = ({ unmod, children }) => {
     }
     rosterPageFetchRef.current = true;
     try {
-      const response = await epdsApi.chatThreads(tag, offset, limit);
+      const response = await epdsApi.chatThreads(tag, offset, limit, unmod);
       const prev = append ? boardCacheRef.current[tag] : undefined;
       return buildCacheFromResponse(prev, response, offset, limit, append);
     } finally {
       rosterPageFetchRef.current = false;
     }
-  }, []);
+  }, [unmod]);
 
   const syncBoardInBackground = useCallback(async (tag: string) => {
     if (!profileTokenRef.current) return;
@@ -120,14 +120,14 @@ export const ChatAppProvider: FC<Props> = ({ unmod, children }) => {
     if (!cached || cached.nextOffset === 0) return;
 
     try {
-      const response = await epdsApi.chatThreads(tag, 0, cached.nextOffset);
+      const response = await epdsApi.chatThreads(tag, 0, cached.nextOffset, unmod);
       const fresh = buildCacheFromResponse(undefined, response, 0, cached.nextOffset, false);
       if (rosterSnapshotEqual(cached, fresh)) return;
       applySnapshotToState(tag, fresh);
     } catch {
       // keep cached data on background sync failure
     }
-  }, [applySnapshotToState]);
+  }, [applySnapshotToState, unmod]);
 
   const syncCurrentBoardRoster = useCallback(async () => {
     const tag = activeBoardTagRef.current;
@@ -261,10 +261,10 @@ export const ChatAppProvider: FC<Props> = ({ unmod, children }) => {
     const threadId = selectedThreadIdRef.current;
     if (!threadId || !profileTokenRef.current) return;
 
-    const data = await epdsApi.chatThread(threadId);
+    const data = await epdsApi.chatThread(threadId, unmod);
     setSelectedThread(data.item);
     zeroThreadUnreadLocally(threadId);
-  }, [zeroThreadUnreadLocally]);
+  }, [zeroThreadUnreadLocally, unmod]);
 
   const refreshBoardsList = useCallback(() => {
     return epdsApi.boardsList(unmod).then((data) => {
@@ -397,7 +397,7 @@ export const ChatAppProvider: FC<Props> = ({ unmod, children }) => {
 
     void (async () => {
       try {
-        const data = await epdsApi.chatThread(threadId);
+        const data = await epdsApi.chatThread(threadId, unmod);
         if (cancelled) return;
 
         setSelectedThread(data.item);
@@ -414,7 +414,7 @@ export const ChatAppProvider: FC<Props> = ({ unmod, children }) => {
     return () => {
       cancelled = true;
     };
-  }, [selectedThreadId, profileToken, zeroThreadUnreadLocally, syncCurrentBoardRoster, refreshBoardsList]);
+  }, [selectedThreadId, profileToken, unmod, zeroThreadUnreadLocally, syncCurrentBoardRoster, refreshBoardsList]);
 
   const messages = useMemo(
     () => (selectedThread ? toChatMessages(selectedThread) : []),
@@ -430,7 +430,8 @@ export const ChatAppProvider: FC<Props> = ({ unmod, children }) => {
   const identify = useCallback(async () => {
     const data = await epdsApi.chatIdentify(passphrase);
     if (data.ok) {
-      setProfileToken(data.profileToken || "cookie");
+      setPassphrase("");
+      setProfileToken("cookie");
       await refreshBoardsList();
     }
   }, [passphrase, refreshBoardsList]);
@@ -439,13 +440,13 @@ export const ChatAppProvider: FC<Props> = ({ unmod, children }) => {
     if (!profileToken || !boardTag || isMarkingAllRead) return;
     setIsMarkingAllRead(true);
     try {
-      await epdsApi.chatMarkAllRead(boardTag, profileToken);
+      await epdsApi.chatMarkAllRead(boardTag, unmod);
       await syncCurrentBoardRoster();
       await refreshBoardsList();
     } finally {
       setIsMarkingAllRead(false);
     }
-  }, [profileToken, boardTag, isMarkingAllRead, syncCurrentBoardRoster, refreshBoardsList]);
+  }, [profileToken, boardTag, unmod, isMarkingAllRead, syncCurrentBoardRoster, refreshBoardsList]);
 
   const sendMessage = useCallback(async (draft: string): Promise<boolean> => {
     const text = draft.trim();
@@ -466,7 +467,7 @@ export const ChatAppProvider: FC<Props> = ({ unmod, children }) => {
 
       let createdPostId = parsePissykakaCreatedPostId(sent);
       if (isReply && createdPostId == null) {
-        const threadData = await epdsApi.chatThread(selectedThreadId);
+        const threadData = await epdsApi.chatThread(selectedThreadId, unmod);
         const replies = threadData.item.replies ?? [];
         if (replies.length > 0) {
           createdPostId = replies[replies.length - 1].id;
@@ -475,7 +476,7 @@ export const ChatAppProvider: FC<Props> = ({ unmod, children }) => {
 
       if (createdPostId != null) {
         const threadId = isReply ? selectedThreadId : createdPostId;
-        await epdsApi.chatOwnPost(threadId, createdPostId, profileToken || undefined);
+        await epdsApi.chatOwnPost(threadId, createdPostId, unmod);
       }
 
       if (!isReply && createdPostId != null) {
@@ -483,7 +484,7 @@ export const ChatAppProvider: FC<Props> = ({ unmod, children }) => {
       }
 
       if (isReply && selectedThreadId != null) {
-        const data = await epdsApi.chatThread(selectedThreadId);
+        const data = await epdsApi.chatThread(selectedThreadId, unmod);
         setSelectedThread(data.item);
       } else if (createdPostId != null) {
         setSelectedThreadId(createdPostId);
@@ -499,7 +500,7 @@ export const ChatAppProvider: FC<Props> = ({ unmod, children }) => {
   }, [
     boardTag,
     selectedThreadId,
-    profileToken,
+    unmod,
     syncCurrentBoardRoster,
     selectedThread,
   ]);
@@ -508,6 +509,7 @@ export const ChatAppProvider: FC<Props> = ({ unmod, children }) => {
 
   const value = useMemo<ChatAppContextValue>(() => ({
     profileToken,
+    unmod,
     passphrase,
     setPassphrase,
     identify,
@@ -539,6 +541,7 @@ export const ChatAppProvider: FC<Props> = ({ unmod, children }) => {
     loadMoreRoster,
   }), [
     profileToken,
+    unmod,
     passphrase,
     identify,
     boards,

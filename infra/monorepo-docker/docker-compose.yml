@@ -32,6 +32,9 @@ x-backend-common: &backend-common
     # An empty URL or secret disables it — the frontend ISR TTL stays the fallback.
     FRONTEND_REVALIDATE_URL: ${FRONTEND_REVALIDATE_URL:-http://frontend:3040/api/revalidate}
     REVALIDATE_SECRET: ${REVALIDATE_SECRET:-}
+    CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3040,http://127.0.0.1:3040}
+    JOURNAL_SECRET: ${JOURNAL_SECRET:-}
+    COOKIE_SECURE: ${COOKIE_SECURE:-}
   volumes:
     - backend_data:/app/packages/backend/data
     - media_data:/app/packages/backend/media-data
@@ -86,6 +89,7 @@ services:
       FULL_SYNC_INTERVAL_SECONDS: ${FULL_SYNC_INTERVAL_SECONDS:-60}
       # Shared secret validating the backend's /api/revalidate webhook calls.
       REVALIDATE_SECRET: ${REVALIDATE_SECRET:-}
+      JOURNAL_SECRET: ${JOURNAL_SECRET:-}
     ports:
       - "${FRONTEND_PORT:-3040}:3040"
     depends_on:

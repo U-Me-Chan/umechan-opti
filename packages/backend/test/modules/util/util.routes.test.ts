@@ -60,21 +60,21 @@ describe("util routes", () => {
       assert.deepEqual(delegated, [42, 77]);
     });
 
-    it("skips sync for empty or invalid thread ids", async () => {
+    it("rejects empty or invalid thread ids", async () => {
       const empty = await fastify.inject({
         method: "POST",
         url: "/api/v2/util/force_sync",
         payload: {},
       });
-      assert.equal(empty.statusCode, 200);
-      assert.equal((empty.json() as { ok: boolean }).ok, true);
+      assert.equal(empty.statusCode, 400);
+      assert.equal((empty.json() as { ok: boolean }).ok, false);
 
       const invalid = await fastify.inject({
         method: "POST",
         url: "/api/v2/util/force_sync",
         payload: { thread_id: "abc" },
       });
-      assert.equal(invalid.statusCode, 200);
+      assert.equal(invalid.statusCode, 400);
       assert.deepEqual(delegated, [42, 77]);
     });
 
@@ -97,6 +97,7 @@ describe("util routes", () => {
       });
       assert.equal(res.statusCode, 500);
       assert.equal((res.json() as { ok: boolean }).ok, false);
+      assert.equal((res.json() as { error: string }).error, "internal server error");
       await failing.close();
     });
   });
@@ -277,7 +278,7 @@ describe("util routes", () => {
         payload: { thread_id: "abc" },
       });
 
-      assert.equal(res.statusCode, 200);
+      assert.equal(res.statusCode, 400);
       assert.deepEqual(notified, []);
       await fastify.close();
     });

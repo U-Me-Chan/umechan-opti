@@ -3,7 +3,7 @@ import type { Container } from "@/core/di/container";
 import { DITokens } from "@/core/di/tokens";
 import { ChatService } from "./chat.service";
 import { bindChatRoutes } from "./chat.routes";
-import type { BoardsRepository, ChatRepository } from "./chat.types";
+import type { BoardsRepository, ChatRepository, PostsRepository } from "./chat.types";
 
 /**
  * Chat module: provides ChatService (chat repo + boards repo for tag
@@ -20,6 +20,7 @@ export const registerChatModule = async (
       new ChatService(
         await c.resolve<ChatRepository>(DITokens.ChatRepo),
         await c.resolve<BoardsRepository>(DITokens.BoardsRepo),
+        await c.resolve<PostsRepository>(DITokens.PostsRepo),
       ),
   );
   const chat = await container.resolve<ChatService>(DITokens.ChatService);

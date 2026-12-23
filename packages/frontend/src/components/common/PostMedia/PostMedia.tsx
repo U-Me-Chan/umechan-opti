@@ -4,33 +4,41 @@ import { EpdsPostMedia, EpdsPostMediaType } from "@umechan/shared";
 import { useContext, useMemo } from "react";
 import { imagesOnPageContext, type ImagesMapItem } from "@/utils/contexts/imagesOnPage";
 import { mediaModalHostContext } from "@/utils/contexts/mediaModalHost";
+import { resolveMediaUrl } from "@/utils/safeMediaUrl";
 
 type Props = {
   mediaItem: EpdsPostMedia;
   disableGlobalModal?: boolean;
+  unmod?: boolean;
 };
 
-const toModalItem = (mediaItem: EpdsPostMedia): ImagesMapItem => [
-  mediaItem.urlOrigin,
-  mediaItem.postId,
-  mediaItem.mediaType,
-];
+const toModalItem = (mediaItem: EpdsPostMedia, unmod: boolean): ImagesMapItem | null => {
+  const url = resolveMediaUrl(mediaItem.urlOrigin, unmod);
+  if (!url) return null;
+  return [url, mediaItem.postId, mediaItem.mediaType];
+};
 
 export const PostMedia = (props: Props) => {
   const isLocalModal = Boolean(props.disableGlobalModal);
+  const unmod = Boolean(props.unmod);
   const { gallery } = useContext(imagesOnPageContext);
   const { open: openMediaModal } = useContext(mediaModalHostContext);
 
-  const localModalItem = useMemo(() => toModalItem(props.mediaItem), [props.mediaItem]);
+  const previewUrl = resolveMediaUrl(props.mediaItem.urlPreview, unmod);
+  const originUrl = resolveMediaUrl(props.mediaItem.urlOrigin, unmod);
+  const localModalItem = useMemo(
+    () => toModalItem(props.mediaItem, unmod),
+    [props.mediaItem, unmod],
+  );
 
-  if (!props.mediaItem.urlPreview || !props.mediaItem.urlOrigin) {
+  if (!previewUrl || !originUrl || !localModalItem) {
     return null;
   }
 
   const isYoutubeVideo = props.mediaItem.mediaType === EpdsPostMediaType.YOUTUBE;
   const globalIndex = isLocalModal
     ? -1
-    : gallery.indexByUrl.get(props.mediaItem.urlOrigin) ?? -1;
+    : gallery.indexByUrl.get(originUrl) ?? -1;
 
   return (
     <div
@@ -52,7 +60,7 @@ export const PostMedia = (props: Props) => {
       }}
     >
       <img
-        src={isYoutubeVideo ? "https://rkn.gov.ru" : props.mediaItem.urlPreview}
+        src={isYoutubeVideo ? "https://rkn.gov.ru" : previewUrl}
         loading="lazy"
         decoding="async"
         {...(isYoutubeVideo ? { width: 252, height: 141 } : {})}

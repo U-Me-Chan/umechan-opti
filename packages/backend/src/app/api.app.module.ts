@@ -1,6 +1,6 @@
 import createFastify, { type FastifyInstance } from "fastify";
 import fastifyCors from "@fastify/cors";
-import { apiDefaultListenHost, apiDefaultListenPort } from "@/core/config";
+import { apiDefaultListenHost, apiDefaultListenPort, getChatPassphraseSalt, getCorsOrigins } from "@/core/config";
 import { Container } from "@/core/di/container";
 import { registerDbModule } from "@/core/db/db.module";
 import { logger } from "@/core/logger";
@@ -36,13 +36,26 @@ export class ApiAppModule extends AppModule {
   }
 
   async start(): Promise<void> {
+    // Fail before listen: a missing production salt would otherwise 500 on
+    // the first chat identify instead of refusing to start.
+    getChatPassphraseSalt();
+
     const fastify = createFastify();
     this.fastifyInstance = fastify;
 
     registerDbModule(this.container);
 
+    const allowedOrigins = new Set(getCorsOrigins());
     fastify.register(fastifyCors, {
-      origin: true,
+      origin: (origin, callback) => {
+        // Non-browser clients (curl, SSR) send no Origin; cookie auth still
+        // depends on the browser CORS check for credentialed XHR.
+        if (!origin) {
+          callback(null, true);
+          return;
+        }
+        callback(null, allowedOrigins.has(origin));
+      },
       credentials: true,
     });
 
@@ -73,7 +86,7 @@ export class ApiAppModule extends AppModule {
     await registerChatModule(fastify, this.container);
     logger.info("Chat routes binded");
 
-    registerMediaModule(fastify);
+    await registerMediaModule(fastify, this.container);
     logger.info("Media routes binded");
 
     await registerUtilModule(fastify, this.container, this.opts.sync ?? {});

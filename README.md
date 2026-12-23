@@ -90,8 +90,10 @@ cp packages/backend/.env.example packages/backend/.env
 - **DATABASE_URL** — путь к SQLite БД (по умолчанию `file:./dev.db`; относительные пути резолвятся от `packages/backend`, а не от CWD).
 - **API_DEFAULT_LISTEN_PORT**, **API_DEFAULT_LISTEN_HOST** — порт/хост HTTP API.
 - **MODERATION_SECRET_PASS** — секрет для модерации.
-- **CHAT_PASSPHRASE_SALT** — соль для хеширования чат-паролей; обязательна при `NODE_ENV=production`.
-- **COOKIE_SECURE** — `1` для добавления флага `Secure` к чат-куке (при работе по HTTPS).
+- **CHAT_PASSPHRASE_SALT** — соль для хеширования чат-паролей; обязательна при `NODE_ENV=production` (API не стартует без неё). Для уже существующих чат-профилей оставляйте то значение, которым они были захешированы; исторический дефолт — `umechan-chat`.
+- **COOKIE_SECURE** — `1` для добавления флага `Secure` к чат-куке (при работе по HTTPS). При `NODE_ENV=production` флаг ставится и без этой переменной.
+- **CORS_ORIGINS** — origin фронтенда через запятую (credentialed CORS). Для live: `https://chan.kugi.club`.
+- **JOURNAL_SECRET** — секрет журнала синхронизаций; должен совпадать на бэкенде и фронтенде.
 - **LOG_DEBUG** — `1` для отладочных логов.
 
 ### Frontend (`packages/frontend/.env.local`)
@@ -112,7 +114,8 @@ cp packages/frontend/.env.example packages/frontend/.env.local
 - **NEXT_PUBLIC_FRONT_BASEURL** — базовый URL фронтенда (используется пагинатором).
 - **NEXT_PUBLIC_PAGINATOR_MAX_ITEMS** — максимальное число элементов пагинации.
 - **NEXT_PUBLIC_CHAN_NAME** — отображаемое имя инстанса (title сайта).
-- **METRICS_PASSWORD** — пароль для доступа к метрикам (если фронт их запрашивает).
+- **METRICS_PASSWORD** — Basic-пароль для `/metrics`.
+- **JOURNAL_SECRET** — server-only секрет SSR-запроса журнала к бэкенду; должен совпадать с бэкендным `JOURNAL_SECRET`.
 
 ---
 

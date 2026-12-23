@@ -9,6 +9,7 @@ describe("chat api routes", () => {
   let fastify: FastifyInstance;
   let app: ApiAppModule;
   let profileToken: string;
+  let auth: { cookie: string };
 
   before(async () => {
     db = await initTestDb();
@@ -30,6 +31,7 @@ describe("chat api routes", () => {
 
     const profile = await db.chat.identify("seed-pass");
     profileToken = profile.token;
+    auth = { cookie: `umechan_chat_profile=${encodeURIComponent(profileToken)}` };
 
     app = new ApiAppModule({ listenPort: 0, listenHost: "127.0.0.1" });
     await app.start();
@@ -49,9 +51,9 @@ describe("chat api routes", () => {
         payload: { passphrase: "brand-new-pass" },
       });
       assert.equal(res.statusCode, 200);
-      const body = res.json<{ profileToken: string; ok: boolean }>();
+      const body = res.json<{ ok: boolean; profileToken?: string }>();
       assert.equal(body.ok, true);
-      assert.ok(body.profileToken.length > 0);
+      assert.equal(body.profileToken, undefined);
 
       const cookie = res.headers["set-cookie"];
       assert.ok(cookie);
@@ -69,12 +71,10 @@ describe("chat api routes", () => {
     });
 
     it("GET /api/v2/chat/session validates token", async () => {
-      const cookie = `umechan_chat_profile=${encodeURIComponent(profileToken)}`;
-
       const ok = await fastify.inject({
         method: "GET",
         url: "/api/v2/chat/session",
-        headers: { cookie },
+        headers: auth,
       });
       assert.equal(ok.statusCode, 200);
       assert.equal(ok.json<{ ok: boolean }>().ok, true);
@@ -93,7 +93,8 @@ describe("chat api routes", () => {
     it("chat board threads: unread, isNewThread, preview, picture", async () => {
       const res = await fastify.inject({
         method: "GET",
-        url: `/api/v2/chat/board/tech/threads?profileToken=${profileToken}`,
+        url: "/api/v2/chat/board/tech/threads",
+        headers: auth,
       });
       assert.equal(res.statusCode, 200);
       const body = res.json<{
@@ -131,14 +132,15 @@ describe("chat api routes", () => {
     it("chat thread read marking clears unread counters", async () => {
       const read = await fastify.inject({
         method: "POST",
-        url: `/api/v2/chat/thread/100/read`,
-        payload: { profileToken },
+        url: "/api/v2/chat/thread/100/read",
+        headers: auth,
       });
       assert.equal(read.statusCode, 200);
 
       const boards = await fastify.inject({
         method: "GET",
-        url: `/api/v2/boards?profileToken=${profileToken}`,
+        url: "/api/v2/boards",
+        headers: auth,
       });
       const boardsBody = boards.json<{ items: Array<{ tag: string; chatUnreadThreadsCount: number }> }>();
       const tech = boardsBody.items.find((item) => item.tag === "tech");
@@ -149,7 +151,8 @@ describe("chat api routes", () => {
     it("chat thread GET marks read implicitly", async () => {
       const res = await fastify.inject({
         method: "GET",
-        url: `/api/v2/chat/thread/200?profileToken=${profileToken}`,
+        url: "/api/v2/chat/thread/200",
+        headers: auth,
       });
       assert.equal(res.statusCode, 200);
       assert.equal(res.json<{ item: { id: number } }>().item.id, 200);
@@ -158,15 +161,16 @@ describe("chat api routes", () => {
     it("read_all marks every thread on a board", async () => {
       const res = await fastify.inject({
         method: "POST",
-        url: `/api/v2/chat/board/tech/read_all`,
-        payload: { profileToken },
+        url: "/api/v2/chat/board/tech/read_all",
+        headers: auth,
       });
       assert.equal(res.statusCode, 200);
       assert.equal(res.json<{ ok: boolean }>().ok, true);
 
       const boards = await fastify.inject({
         method: "GET",
-        url: `/api/v2/boards?profileToken=${profileToken}`,
+        url: "/api/v2/boards",
+        headers: auth,
       });
       const tech = boards.json<{ items: Array<{ tag: string; chatUnreadThreadsCount: number }> }>()
         .items.find((item) => item.tag === "tech");
@@ -177,14 +181,16 @@ describe("chat api routes", () => {
     it("hidden threads move to hiddenItems", async () => {
       const hide = await fastify.inject({
         method: "POST",
-        url: `/api/v2/chat/thread/200/hidden`,
-        payload: { profileToken, hidden: true },
+        url: "/api/v2/chat/thread/200/hidden",
+        headers: auth,
+        payload: { hidden: true },
       });
       assert.equal(hide.statusCode, 200);
 
       const res = await fastify.inject({
         method: "GET",
-        url: `/api/v2/chat/board/tech/threads?profileToken=${profileToken}`,
+        url: "/api/v2/chat/board/tech/threads",
+        headers: auth,
       });
       const body = res.json<{
         items: Array<{ id: number }>;
@@ -198,14 +204,16 @@ describe("chat api routes", () => {
     it("alias overrides display title", async () => {
       const res = await fastify.inject({
         method: "POST",
-        url: `/api/v2/chat/thread/100/alias`,
-        payload: { profileToken, alias: "My fancy thread" },
+        url: "/api/v2/chat/thread/100/alias",
+        headers: auth,
+        payload: { alias: "My fancy thread" },
       });
       assert.equal(res.statusCode, 200);
 
       const threads = await fastify.inject({
         method: "GET",
-        url: `/api/v2/chat/board/tech/threads?profileToken=${profileToken}`,
+        url: "/api/v2/chat/board/tech/threads",
+        headers: auth,
       });
       const thread100 = threads
         .json<{ items: Array<{ id: number; alias: string | null; displayTitle: string }> }>()
@@ -218,8 +226,9 @@ describe("chat api routes", () => {
     it("folder CRUD and assignment", async () => {
       const create = await fastify.inject({
         method: "POST",
-        url: `/api/v2/chat/board/tech/folders`,
-        payload: { profileToken, name: "Faves" },
+        url: "/api/v2/chat/board/tech/folders",
+        headers: auth,
+        payload: { name: "Faves" },
       });
       assert.equal(create.statusCode, 200);
       const folder = create.json<{ item: { id: number; name: string; boardId: number } }>().item;
@@ -228,14 +237,16 @@ describe("chat api routes", () => {
 
       const assign = await fastify.inject({
         method: "POST",
-        url: `/api/v2/chat/thread/100/folder`,
-        payload: { profileToken, folderId: folder.id },
+        url: "/api/v2/chat/thread/100/folder",
+        headers: auth,
+        payload: { folderId: folder.id },
       });
       assert.equal(assign.statusCode, 200);
 
       const threads = await fastify.inject({
         method: "GET",
-        url: `/api/v2/chat/board/tech/threads?profileToken=${profileToken}`,
+        url: "/api/v2/chat/board/tech/threads",
+        headers: auth,
       });
       const thread100 = threads
         .json<{ items: Array<{ id: number; folderId: number | null }>; folders: Array<{ id: number }> }>();
@@ -245,7 +256,8 @@ describe("chat api routes", () => {
       const rename = await fastify.inject({
         method: "PUT",
         url: `/api/v2/chat/folder/${folder.id}`,
-        payload: { profileToken, name: "Best" },
+        headers: auth,
+        payload: { name: "Best" },
       });
       assert.equal(rename.statusCode, 200);
       assert.equal(rename.json<{ item: { name: string } }>().item.name, "Best");
@@ -253,13 +265,14 @@ describe("chat api routes", () => {
       const del = await fastify.inject({
         method: "DELETE",
         url: `/api/v2/chat/folder/${folder.id}`,
-        payload: { profileToken },
+        headers: auth,
       });
       assert.equal(del.statusCode, 200);
 
       const afterDelete = await fastify.inject({
         method: "GET",
-        url: `/api/v2/chat/board/tech/threads?profileToken=${profileToken}`,
+        url: "/api/v2/chat/board/tech/threads",
+        headers: auth,
       });
       const afterBody = afterDelete.json<{
         items: Array<{ id: number; folderId: number | null }>;
@@ -272,8 +285,9 @@ describe("chat api routes", () => {
     it("create folder rejects empty name", async () => {
       const res = await fastify.inject({
         method: "POST",
-        url: `/api/v2/chat/board/tech/folders`,
-        payload: { profileToken, name: "   " },
+        url: "/api/v2/chat/board/tech/folders",
+        headers: auth,
+        payload: { name: "   " },
       });
       assert.equal(res.statusCode, 400);
     });
@@ -282,7 +296,8 @@ describe("chat api routes", () => {
       const ok = await fastify.inject({
         method: "POST",
         url: "/api/v2/chat/own_post",
-        payload: { profileToken, threadId: 100, postId: 101 },
+        headers: auth,
+        payload: { threadId: 100, postId: 101 },
       });
       assert.equal(ok.statusCode, 200);
       assert.equal(ok.json<{ ok: boolean }>().ok, true);
@@ -290,23 +305,80 @@ describe("chat api routes", () => {
       const bad = await fastify.inject({
         method: "POST",
         url: "/api/v2/chat/own_post",
-        payload: { profileToken, threadId: 0, postId: 101 },
+        headers: auth,
+        payload: { threadId: 0, postId: 101 },
       });
       assert.equal(bad.statusCode, 400);
+
+      const mismatch = await fastify.inject({
+        method: "POST",
+        url: "/api/v2/chat/own_post",
+        headers: auth,
+        payload: { threadId: 200, postId: 101 },
+      });
+      assert.equal(mismatch.statusCode, 400);
     });
 
-    it("chat routes reject invalid profile tokens", async () => {
-      const res = await fastify.inject({
+    it("chat routes reject missing and query-string profile tokens", async () => {
+      const missing = await fastify.inject({
         method: "GET",
-        url: "/api/v2/chat/board/tech/threads?profileToken=invalid-token",
+        url: "/api/v2/chat/board/tech/threads",
       });
-      assert.equal(res.statusCode, 401);
+      assert.equal(missing.statusCode, 401);
+
+      const queryOnly = await fastify.inject({
+        method: "GET",
+        url: `/api/v2/chat/board/tech/threads?profileToken=${profileToken}`,
+      });
+      assert.equal(queryOnly.statusCode, 401);
     });
 
     it("chat board threads 404 for unknown board", async () => {
       const res = await fastify.inject({
         method: "GET",
-        url: `/api/v2/chat/board/nope/threads?profileToken=${profileToken}`,
+        url: "/api/v2/chat/board/nope/threads",
+        headers: auth,
+      });
+      assert.equal(res.statusCode, 404);
+    });
+
+    it("hides private boards unless unmod=true", async () => {
+      const hidden = await fastify.inject({
+        method: "GET",
+        url: "/api/v2/chat/board/priv/threads",
+        headers: auth,
+      });
+      assert.equal(hidden.statusCode, 404);
+
+      const visible = await fastify.inject({
+        method: "GET",
+        url: "/api/v2/chat/board/priv/threads?unmod=true",
+        headers: auth,
+      });
+      assert.equal(visible.statusCode, 200);
+      assert.equal(visible.json<{ count: number }>().count, 1);
+
+      const threadHidden = await fastify.inject({
+        method: "GET",
+        url: "/api/v2/chat/thread/400",
+        headers: auth,
+      });
+      assert.equal(threadHidden.statusCode, 404);
+
+      const threadVisible = await fastify.inject({
+        method: "GET",
+        url: "/api/v2/chat/thread/400?unmod=true",
+        headers: auth,
+      });
+      assert.equal(threadVisible.statusCode, 200);
+    });
+
+    it("assign folder rejects a folder the profile does not own", async () => {
+      const res = await fastify.inject({
+        method: "POST",
+        url: "/api/v2/chat/thread/100/folder",
+        headers: auth,
+        payload: { folderId: 99999 },
       });
       assert.equal(res.statusCode, 404);
     });

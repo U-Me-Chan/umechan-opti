@@ -13,16 +13,38 @@ type JournalPageProps = {
 };
 
 /**
- * Public sync change journal viewer. Filters are sanitized client-side of the
- * API call (journal.core) so a hand-typed URL can never crash the page or hit
- * the backend's strict querystring validation. The journal read is dynamic
- * (no ISR): it must reflect the sync writes as of request time.
+ * Public sync change journal viewer (intentional backdoor, like unmod).
+ * The backend journal API still requires JOURNAL_SECRET; SSR sends it.
+ * Filters are sanitized (journal.core) so a hand-typed URL can never crash
+ * the page or hit the backend's strict querystring validation. The journal
+ * read is dynamic (no ISR).
  */
 export default async function JournalPage(props: JournalPageProps) {
   const searchParams = await props.searchParams;
   const query = sanitizeJournalQuery(searchParams);
 
-  const { items, count } = await epdsApi.journal(query);
+  let items: Awaited<ReturnType<typeof epdsApi.journal>>["items"] = [];
+  let count = 0;
+  let unavailable = false;
+  try {
+    const journal = await epdsApi.journal(query);
+    items = journal.items;
+    count = journal.count;
+  } catch {
+    unavailable = true;
+  }
+
+  if (unavailable) {
+    return (
+      <Layout unmod="false">
+        <Card className="pageMainCardWrapper" title="Журнал синхронизаций">
+          <Box flexDirection="column" gap="12px" style={{ width: "100%" }}>
+            <span>Журнал недоступен</span>
+          </Box>
+        </Card>
+      </Layout>
+    );
+  }
 
   const paginator = (
     <Paginator

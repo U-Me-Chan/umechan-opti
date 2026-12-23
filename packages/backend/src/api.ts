@@ -1,6 +1,6 @@
 import "reflect-metadata";
 import { ApiAppModule } from "@/app/api.app.module";
-import { ensureDatabaseUrl, printHelpIfRequested, versionLine } from "@/app/entrypoint.utils";
+import { ensureChatPassphraseSalt, ensureDatabaseUrl, printHelpIfRequested, versionLine } from "@/app/entrypoint.utils";
 import { requestForceSync } from "@/ipc/client";
 import { logger } from "@/core/logger";
 
@@ -14,6 +14,7 @@ import { logger } from "@/core/logger";
  */
 
 ensureDatabaseUrl();
+ensureChatPassphraseSalt();
 
 printHelpIfRequested([
   versionLine(),
