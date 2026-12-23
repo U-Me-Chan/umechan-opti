@@ -25,19 +25,6 @@ const EPDS_BASE_URL = resolveEpdsBaseUrl({
 
 const IS_SERVER = typeof window === "undefined";
 
-/**
- * Server-side cache lifetime (seconds) for sync-driven read-only endpoints.
- *
- * Board/thread/feed data changes only when the backend sync loop runs, so
- * this must stay <= the backend FULL_SYNC_INTERVAL_SECONDS: a longer cache
- * would serve data staler than the source database. Same env var name on
- * both sides keeps the two in sync by construction.
- */
-const DATA_REVALIDATE_SECONDS = (() => {
-  const configured = Number(process.env.FULL_SYNC_INTERVAL_SECONDS);
-  return Number.isFinite(configured) && configured > 0 ? configured : 120;
-})();
-
 type EpdsQueryValue = string | number | boolean | undefined;
 
 const buildUrl = (path: string, params?: Record<string, EpdsQueryValue>): string => {
@@ -53,6 +40,14 @@ const buildUrl = (path: string, params?: Record<string, EpdsQueryValue>): string
   return queryString ? `${url}?${queryString}` : url;
 };
 
+/**
+ * EPDS request helper. Reads intentionally carry no `next` cache config: both
+ * services run on one machine and Next.js reaches the backend over the local
+ * network, so every render fetches fresh data (the Next 16 default for a fetch
+ * without cache config is `no-store`). ISR caching was removed because its
+ * stale-while-revalidate window served content one request stale right after
+ * invalidation, hiding freshly created posts from their authors.
+ */
 const epdsRequest = async <T>(
   path: string,
   options: {
@@ -60,13 +55,9 @@ const epdsRequest = async <T>(
     params?: Record<string, EpdsQueryValue>;
     body?: unknown;
     headers?: Record<string, string>;
-    /** ISR caching for server-side reads of sync-driven data; ignored in the browser. */
-    revalidate?: boolean;
-    /** Cache tags for on-demand invalidation via /api/revalidate; ignored in the browser. */
-    tags?: string[];
   } = {},
 ): Promise<T> => {
-  const { method = "GET", params, body, revalidate = false, tags, headers } = options;
+  const { method = "GET", params, body, headers } = options;
 
   const response = await fetch(buildUrl(path, params), {
     method,
@@ -76,9 +67,6 @@ const epdsRequest = async <T>(
     },
     body: body === undefined ? undefined : JSON.stringify(body),
     credentials: IS_SERVER ? "omit" : "include",
-    ...(revalidate && IS_SERVER
-      ? { next: { revalidate: DATA_REVALIDATE_SECONDS, ...(tags?.length ? { tags } : {}) } }
-      : {}),
   });
 
   if (!response.ok) {
@@ -92,12 +80,10 @@ export const epdsApi = {
   board: async (boardTag: string, unmod: UnmodFlag = "false") => {
     return epdsRequest<EpdsResponseBoard>(`/v2/board/${boardTag}`, {
       params: { unmod },
-      revalidate: true,
-      tags: [`board:${boardTag}`],
     });
   },
   boardsList: async (unmod: UnmodFlag = "false") => {
-    return epdsRequest<EpdsResponseBoards>("/v2/boards", { params: { unmod }, revalidate: true });
+    return epdsRequest<EpdsResponseBoards>("/v2/boards", { params: { unmod } });
   },
   threadsList: async (
     boardTag: string,
@@ -109,15 +95,11 @@ export const epdsApi = {
   ) => {
     return epdsRequest<EpdsResponseBoardThreads>(`/v2/board/${boardTag}/threads`, {
       params: { offset, limit, unmod },
-      revalidate: true,
-      tags: [`board:${boardTag}`],
     });
   },
   threadWithReplies: async (threadId: number, unmod: UnmodFlag = "false") => {
     return epdsRequest<EpdsResponseThread>(`/v2/thread/${threadId}`, {
       params: { unmod },
-      revalidate: true,
-      tags: [`thread:${threadId}`],
     });
   },
   feed: async (
@@ -127,8 +109,6 @@ export const epdsApi = {
   ) => {
     return epdsRequest<EpdsResponseFeed>("/v2/feed", {
       params: { offset, limit, unmod },
-      revalidate: true,
-      tags: ["feed"],
     });
   },
   getPost: async (postId: number, unmod: UnmodFlag = "false") => {
@@ -138,10 +118,8 @@ export const epdsApi = {
     return epdsRequest<EpdsResponseForceSync>("/v2/util/force_sync", { method: "POST", body: { thread_id: threadId } });
   },
   /**
-   * Sync change journal, newest first. No ISR on purpose: the journal is
-   * live operational data and the page must reflect it as of request time
-   * (revalidate: false => the fetch carries no `next` cache config, so Next
-   * treats the read as dynamic).
+   * Sync change journal, newest first. Like every read here it carries no
+   * `next` cache config, so Next treats it as dynamic (no-store).
    */
   journal: async (query: EpdsJournalQuery = {}) => {
     const secret = IS_SERVER ? process.env.JOURNAL_SECRET : undefined;

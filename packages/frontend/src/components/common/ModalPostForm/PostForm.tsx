@@ -9,7 +9,7 @@ import { Box } from "@/components/layout/Box/Box";
 import { modalPostFormContext, modalPostFormContextDefaultValue } from "@/utils/contexts/modalPostForm";
 
 import styles from './PostForm.module.css';
-import { pissykakaApi, PissykakaCreatePostPayload } from "@/api/pissykaka";
+import { pissykakaApi, parsePissykakaCreatedPostId, PissykakaCreatePostPayload } from "@/api/pissykaka";
 import { epdsApi } from "@/api/epds";
 
 export const PostForm = () => {
@@ -79,16 +79,21 @@ export const PostForm = () => {
       pushToLog('uploading done');
     }
 
+    const createdPostIds: number[] = [];
     try {
       if (!modalState.separatePictures) {
         pushToLog('creating post without picture separating');
-        await sender(modalState.message ?? ' \n ', mdImages.join('\n'));
+        const response = await sender(modalState.message ?? ' \n ', mdImages.join('\n'));
+        const createdId = parsePissykakaCreatedPostId(response);
+        if (createdId != null) createdPostIds.push(createdId);
       } else {
         pushToLog('creating post with picture separating');
         for (const mdImage of mdImages) {
           pushToLog('send message...');
           try {
-            await sender(modalState.message ?? ' \n ', mdImage);
+            const response = await sender(modalState.message ?? ' \n ', mdImage);
+            const createdId = parsePissykakaCreatedPostId(response);
+            if (createdId != null) createdPostIds.push(createdId);
           } catch (error) {
             pushToLog(`error while sending post: ${(error as Error).message}`);
           }
@@ -103,6 +108,16 @@ export const PostForm = () => {
           await epdsApi.forceSync(modalState.targetId);
         } catch (error) {
           pushToLog(`error while fetching changes: ${(error as Error).message}`);
+        }
+      } else if (modalState.target === "board") {
+        // New threads have no targetId yet; force_sync each created thread so
+        // the board page renders it right after the refresh below.
+        for (const threadId of createdPostIds) {
+          try {
+            await epdsApi.forceSync(threadId);
+          } catch (error) {
+            pushToLog(`error while fetching changes: ${(error as Error).message}`);
+          }
         }
       }
 
