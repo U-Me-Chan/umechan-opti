@@ -58,6 +58,19 @@ export const JournalFilters = ({ query }: Props) => {
           defaultValue={query.createdTo !== undefined ? epochMsToDatetimeLocal(query.createdTo) : ""}
         />
       </label>
+      <label className={`${styles.field} ${styles.checkboxField}`}>
+        <span>updated_at</span>
+        <span className={styles.checkboxRow}>
+          <input type="hidden" name="exclude_updated_at" value="false" />
+          <input
+            type="checkbox"
+            name="exclude_updated_at"
+            value="true"
+            defaultChecked={query.excludeUpdatedAt !== false}
+          />
+          скрывать
+        </span>
+      </label>
       <label className={styles.field}>
         <span>limit</span>
         <select name="limit" defaultValue={String(effectiveLimit)}>

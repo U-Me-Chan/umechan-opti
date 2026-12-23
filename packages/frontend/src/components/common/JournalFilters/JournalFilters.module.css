@@ -12,12 +12,12 @@
   gap: 2px;
 }
 
-.field span {
+.field > span {
   font-size: 11px;
   opacity: 0.7;
 }
 
-.field input,
+.field input:not([type="checkbox"]),
 .field select {
   font: inherit;
   font-size: 13px;
@@ -38,6 +38,18 @@
   background: var(--post-bg-color);
   color: inherit;
   cursor: pointer;
+}
+
+.checkboxField {
+  justify-content: flex-end;
+}
+
+.checkboxRow {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  min-height: 24px;
 }
 
 .reset {

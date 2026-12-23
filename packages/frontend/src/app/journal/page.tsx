@@ -16,8 +16,8 @@ type JournalPageProps = {
  * Public sync change journal viewer (intentional backdoor, like unmod).
  * The backend journal API still requires JOURNAL_SECRET; SSR sends it.
  * Filters are sanitized (journal.core) so a hand-typed URL can never crash
- * the page or hit the backend's strict querystring validation. The journal
- * read is dynamic (no ISR).
+ * the page or hit the backend's strict querystring validation. By default
+ * bump-only `updatedAt` rows are hidden. The journal read is dynamic (no ISR).
  */
 export default async function JournalPage(props: JournalPageProps) {
   const searchParams = await props.searchParams;

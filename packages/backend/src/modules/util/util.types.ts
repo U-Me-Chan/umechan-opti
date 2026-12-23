@@ -49,5 +49,6 @@ export type ReqJournal = FastifyRequest<{
     created_to?: string;
     offset?: string;
     limit?: string;
+    exclude_updated_at?: string;
   };
 }>;

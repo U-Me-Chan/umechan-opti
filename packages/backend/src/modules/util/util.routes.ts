@@ -115,6 +115,7 @@ export const bindUtilRoutes = (fastify: FastifyInstance, deps: UtilRouteDeps) =>
         createdTo: q.created_to !== undefined ? Number(q.created_to) : undefined,
         offset: q.offset !== undefined ? Number(q.offset) : undefined,
         limit: q.limit !== undefined ? Number(q.limit) : undefined,
+        excludeUpdatedAt: q.exclude_updated_at !== "false",
       }),
     );
   });

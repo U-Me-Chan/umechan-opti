@@ -21,7 +21,14 @@ test("sanitize drops empty and whitespace-only values", () => {
     created_from: "",
     created_to: "",
   });
-  assert.deepEqual(query, { limit: JOURNAL_DEFAULT_LIMIT });
+  assert.deepEqual(query, { limit: JOURNAL_DEFAULT_LIMIT, excludeUpdatedAt: true });
+});
+
+test("sanitize hides updated_at bumps by default and honours an explicit off switch", () => {
+  assert.equal(sanitizeJournalQuery({}).excludeUpdatedAt, true);
+  assert.equal(sanitizeJournalQuery({ exclude_updated_at: "false" }).excludeUpdatedAt, false);
+  assert.equal(sanitizeJournalQuery({ exclude_updated_at: ["false", "true"] }).excludeUpdatedAt, true);
+  assert.equal(sanitizeJournalQuery({ exclude_updated_at: ["false"] }).excludeUpdatedAt, false);
 });
 
 test("sanitize keeps only the exact op enum values", () => {
@@ -88,7 +95,8 @@ test("datetime-local round-trips through epoch ms at minute precision", () => {
 });
 
 test("buildJournalLocation emits /journal with only the active filters", () => {
-  assert.equal(buildJournalLocation({ limit: 50 }), "/journal");
+  assert.equal(buildJournalLocation({ limit: 50, excludeUpdatedAt: true }), "/journal");
+  assert.equal(buildJournalLocation({ excludeUpdatedAt: false }), "/journal?exclude_updated_at=false");
   assert.equal(
     buildJournalLocation({ op: "UPDATE", tableName: "Post", offset: 100, limit: 50 }),
     "/journal?op=UPDATE&table_name=Post",
@@ -102,7 +110,8 @@ test("buildJournalLocation emits /journal with only the active filters", () => {
 });
 
 test("hasActiveFilters ignores pagination-only queries", () => {
-  assert.equal(hasActiveFilters({ offset: 100, limit: 50 }), false);
+  assert.equal(hasActiveFilters({ offset: 100, limit: 50, excludeUpdatedAt: true }), false);
+  assert.equal(hasActiveFilters({ excludeUpdatedAt: false }), true);
   assert.equal(hasActiveFilters({ op: "DELETE" }), true);
   assert.equal(hasActiveFilters({ recordKey: "42" }), true);
 });

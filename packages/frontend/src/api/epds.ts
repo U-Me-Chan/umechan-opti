@@ -155,6 +155,7 @@ export const epdsApi = {
         created_to: query.createdTo,
         offset: query.offset,
         limit: query.limit,
+        exclude_updated_at: query.excludeUpdatedAt === false ? "false" : "true",
       },
       headers: secret ? { "x-journal-secret": secret } : undefined,
     });

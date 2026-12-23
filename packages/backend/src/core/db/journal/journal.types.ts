@@ -63,4 +63,9 @@ export type JournalListQuery = {
   createdTo?: number;
   offset?: number;
   limit?: number;
+  /**
+   * When true (the default), hide UPDATE rows whose only change is `updatedAt`
+   * (thread bumps) and omit `updatedAt` from the remaining diffs.
+   */
+  excludeUpdatedAt?: boolean;
 };

@@ -120,5 +120,10 @@ export type EpdsJournalQuery = {
   createdTo?: number;
   offset?: number;
   limit?: number;
+  /**
+   * Hide bump-only `updatedAt` changes. Omitted/true excludes them; false
+   * shows bumps and the `updatedAt` field again.
+   */
+  excludeUpdatedAt?: boolean;
 };
 

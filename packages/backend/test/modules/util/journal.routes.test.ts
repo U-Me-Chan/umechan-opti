@@ -69,7 +69,7 @@ describe("journal route", () => {
         tableName: "Post",
         recordKey: "65070",
         op: "UPDATE",
-        changes: JSON.stringify({ updatedAt: { old: 1, new: 2 } }),
+        changes: JSON.stringify({ message: { old: "a", new: "b" } }),
       },
       {
         createdAt: 200,
@@ -110,6 +110,41 @@ describe("journal route", () => {
   it("rejects an op outside UPDATE/DELETE with 400", async () => {
     const res = await fastify.inject({ method: "GET", url: "/api/v2/util/journal?op=INSERT", headers: journalHeaders });
     assert.equal(res.statusCode, 400);
+  });
+
+  it("hides bump-only updatedAt rows unless exclude_updated_at=false", async () => {
+    await insert([
+      {
+        createdAt: 1,
+        syncRunId: "r",
+        tableName: "Post",
+        recordKey: "bump",
+        op: "UPDATE",
+        changes: JSON.stringify({ updatedAt: { old: 1, new: 2 } }),
+      },
+      {
+        createdAt: 2,
+        syncRunId: "r",
+        tableName: "Post",
+        recordKey: "edit",
+        op: "UPDATE",
+        changes: JSON.stringify({ message: { old: "a", new: "b" }, updatedAt: { old: 1, new: 2 } }),
+      },
+    ]);
+
+    const hidden = await fastify.inject({ method: "GET", url: "/api/v2/util/journal", headers: journalHeaders });
+    assert.equal(hidden.statusCode, 200);
+    const hiddenBody = hidden.json<JournalBody>();
+    assert.equal(hiddenBody.count, 1);
+    assert.equal(hiddenBody.items[0].recordKey, "edit");
+    assert.equal("updatedAt" in hiddenBody.items[0].changes, false);
+
+    const shown = await fastify.inject({
+      method: "GET",
+      url: "/api/v2/util/journal?exclude_updated_at=false",
+      headers: journalHeaders,
+    });
+    assert.equal(shown.json<JournalBody>().count, 2);
   });
 
   it("defaults to 100 items per page", async () => {

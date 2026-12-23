@@ -19,4 +19,5 @@ export const journalQuerySchema = jsonSchema({
   created_to: nonNegativeIntString,
   offset: nonNegativeIntString,
   limit: boundedIntString(MAX_PAGE_LIMIT),
+  exclude_updated_at: { type: "string", enum: ["true", "false"] },
 });

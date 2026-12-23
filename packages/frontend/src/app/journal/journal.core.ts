@@ -104,6 +104,12 @@ export function sanitizeJournalQuery(raw: RawSearchParams): EpdsJournalQuery {
   const limit = boundedInt(firstValue(raw.limit), JOURNAL_MAX_LIMIT);
   query.limit = limit !== undefined && limit > 0 ? limit : JOURNAL_DEFAULT_LIMIT;
 
+  // Default ON: hide bump-only updatedAt rows. The GET form submits a hidden
+  // "false" plus a checkbox "true"; the last value wins.
+  const excludeRaw = raw.exclude_updated_at;
+  const excludeLast = Array.isArray(excludeRaw) ? excludeRaw[excludeRaw.length - 1] : excludeRaw;
+  query.excludeUpdatedAt = excludeLast !== "false" && excludeLast !== "0";
+
   return query;
 }
 
@@ -115,7 +121,8 @@ export function hasActiveFilters(query: EpdsJournalQuery): boolean {
     query.recordKey !== undefined ||
     query.syncRunId !== undefined ||
     query.createdFrom !== undefined ||
-    query.createdTo !== undefined
+    query.createdTo !== undefined ||
+    query.excludeUpdatedAt === false
   );
 }
 
@@ -136,6 +143,7 @@ export function buildJournalLocation(query: EpdsJournalQuery): string {
   if (query.createdTo !== undefined) {
     params.set("created_to", epochMsToDatetimeLocal(query.createdTo));
   }
+  if (query.excludeUpdatedAt === false) params.set("exclude_updated_at", "false");
   const search = params.toString();
   return search ? `/journal?${search}` : "/journal";
 }

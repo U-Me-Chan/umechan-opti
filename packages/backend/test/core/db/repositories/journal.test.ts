@@ -127,4 +127,33 @@ describe("journal repository", () => {
     const second = await db.journal.list({ offset: 2, limit: 2 });
     assert.deepEqual(second.items.map((i) => i.recordKey), ["2", "1"]);
   });
+
+  it("hides bump-only updatedAt rows by default and strips the field from mixed updates", async () => {
+    await insert([
+      row({
+        recordKey: "bump",
+        changes: JSON.stringify({ updatedAt: { old: 1, new: 2 } }),
+      }),
+      row({
+        recordKey: "edit",
+        createdAt: 2000,
+        changes: JSON.stringify({
+          message: { old: "a", new: "b" },
+          updatedAt: { old: 1, new: 2 },
+        }),
+      }),
+    ]);
+
+    const hidden = await db.journal.list();
+    assert.equal(hidden.count, 1);
+    assert.equal(hidden.items[0].recordKey, "edit");
+    assert.deepEqual(hidden.items[0].changes, { message: { old: "a", new: "b" } });
+
+    const shown = await db.journal.list({ excludeUpdatedAt: false });
+    assert.equal(shown.count, 2);
+    assert.equal(shown.items.some((item) => item.recordKey === "bump"), true);
+    const edit = shown.items.find((item) => item.recordKey === "edit");
+    assert.ok(edit);
+    assert.deepEqual(edit.changes.updatedAt, { old: 1, new: 2 });
+  });
 });
