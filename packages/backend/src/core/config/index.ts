@@ -35,15 +35,6 @@ export const apiPublicBaseUrl = getApiPublicBaseUrl();
 export const syncSocketPath = process.env.SYNC_IPC_SOCKET || "/tmp/epds-sync.sock";
 
 /**
- * Frontend revalidation webhook target, e.g. http://frontend:3040/api/revalidate.
- * Empty (the default) disables the force_sync → frontend cache-invalidation
- * webhook; the frontend's ISR TTL then remains the only refresh path.
- */
-export const frontendRevalidateUrl = process.env.FRONTEND_REVALIDATE_URL || "";
-/** Shared secret signed into the revalidation webhook (x-revalidate-secret header). */
-export const revalidateSecret = process.env.REVALIDATE_SECRET || "";
-
-/**
  * Shared secret for GET /api/v2/util/journal (x-journal-secret header).
  * Empty means every journal read is rejected with 401.
  * Read at call time so tests can mutate process.env.

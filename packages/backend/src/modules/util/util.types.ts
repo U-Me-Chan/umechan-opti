@@ -14,28 +14,13 @@ export type HealthCheckResult = { ok: true; db: "up" } | { ok: false; db: "down"
 /** Journal repository slice (resolved via DITokens.JournalRepo). */
 export type JournalRepository = DbConnection["journal"];
 
-/** Repository slice the revalidation webhook reads (DITokens.PostsRepo/BoardsRepo). */
-export type RevalidateWebhookDeps = {
-  posts: Pick<DbConnection["posts"], "getBoardIdById">;
-  boards: Pick<DbConnection["boards"], "findById">;
-};
-
-/**
- * Best-effort force_sync → frontend cache invalidation. Implementations must
- * never throw: a failing webhook must not turn a successful force_sync into an
- * error response (the frontend ISR TTL is the fallback).
- */
-export type NotifyRevalidate = (threadId: number) => Promise<void>;
-
 /**
  * Dependencies of the util routes: force_sync delegation (optional), the
- * health probe service, the journal repository and the optional frontend
- * revalidation webhook.
+ * health probe service and the journal repository.
  */
 export type UtilRouteDeps = ApiServerSyncOptions & {
   health: HealthService;
   journal: JournalRepository;
-  notifyRevalidate?: NotifyRevalidate;
 };
 
 /** HTTP querystring shape for the journal route (all values arrive as strings). */
